@@ -1,0 +1,211 @@
+# 🐷 CHICO — Sistema de Gestão Agrícola e Suinocultura
+
+<p>
+  <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express" />
+  <img src="https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Capacitor-119EFF?style=for-the-badge&logo=capacitor&logoColor=white" alt="Capacitor" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+</p>
+
+---
+
+## 📋 Sobre o Projeto
+
+**CHICO** é uma solução de gestão operacional para granjas de suinocultura, construída para dar controle e rastreabilidade a todo o ciclo produtivo — do alojamento de lotes ao manejo diário de baias, pesagens, vacinações e fornecimento de ração.
+
+O sistema é **multi-tenant por propriedade**: cada granja (`Farm`) é um tenant isolado, e todo usuário pertence a exatamente uma granja. Esse isolamento (`farmId`) é aplicado de ponta a ponta — do middleware de autenticação até a camada de repositórios — garantindo que os dados de uma granja nunca vazem para outra, mesmo compartilhando a mesma base de dados.
+
+Principais frentes de controle:
+
+- **Baias**: cadastro, capacidade, status operacional e ocupação atômica.
+- **Lotes**: ciclo de vida completo, movimentações e linhagem (origem/descendência).
+- **Manejo sanitário e nutricional**: pesagens, vacinações (com reforços) e fornecimento de ração.
+- **Histórico auditável**: cancelamentos e correções preservam o histórico — não há exclusão física de registros de manejo.
+
+---
+
+## 🏗️ Arquitetura da Solução
+
+O projeto é organizado como um **monorepo** com duas aplicações independentes:
+
+```
+Chico/
+├── chico-api/     → API REST (Node.js + Express + MongoDB/Mongoose)
+└── chico-web/     → Frontend (React + TypeScript + Vite)
+```
+
+| Pacote        | Responsabilidade                                                                 |
+|---------------|-----------------------------------------------------------------------------------|
+| `chico-api`   | API REST stateless, autenticação JWT, regras de negócio, persistência em MongoDB |
+| `chico-web`   | SPA React consumindo a API via `apiClient`, com PWA e build nativo Android        |
+
+### Abordagem Híbrida / Cross-Platform
+
+O `chico-web` foi desenhado para rodar em **três frentes a partir de uma única base de código**:
+
+1. **Web App** tradicional (navegador desktop/mobile).
+2. **PWA (Progressive Web App)** — instalável, com service worker e cache offline via `vite-plugin-pwa`.
+3. **App Nativo Android** — empacotado com **Capacitor**, reaproveitando o mesmo bundle web (`webDir: "dist"`) dentro de um WebView nativo, com acesso a APIs de dispositivo quando necessário.
+
+Essa estratégia elimina a duplicação de lógica entre plataformas: uma única alteração de UI ou regra de negócio no frontend se reflete automaticamente na versão web, na PWA instalada e no APK Android.
+
+---
+
+## ⚙️ Recursos & Funcionalidades Principais
+
+### 🔐 Autenticação e RBAC
+- Login/signup com senha hasheada (bcrypt, custo 12) e tokens **JWT** (`jsonwebtoken`).
+- Invalidação automática de tokens emitidos antes de uma troca de senha (`passwordChangedAt`).
+- Fluxo de **recuperação de senha** por e-mail com token hasheado (SHA-256) e expiração de 30 minutos.
+- **RBAC (Role-Based Access Control)** com três papéis — `owner`, `manager`, `worker` — aplicado via middleware `requireRole` em cada rota sensível.
+- Isolamento **multi-tenant** por `farmId`, injetado no `req` a partir do token e usado para escopar 100% das consultas ao banco.
+
+### 🏠 Gestão de Baias e Ocupação Atômica
+- Cadastro, atualização e transições de status (limpeza, manutenção, interdição, liberação, desativação).
+- Alojamento e encerramento de ocupação com **operações atômicas** (`findOneAndUpdate` com condições de capacidade embutidas na própria query), evitando condições de corrida ao ocupar/liberar vagas.
+
+### 📦 Controle de Lotes e Movimentações
+- Criação, atualização, finalização e cancelamento de lotes (soft delete — sem exclusão física).
+- Histórico de movimentações e rastreamento de linhagem (lotes de origem/descendentes).
+
+### 🩺 Registro de Manejo (Pesagens, Vacinas e Ração)
+- **Pesagens**: registro individual/por lote, histórico por animal e por lote.
+- **Vacinações**: registro, aplicação de reforços e alertas de reforços pendentes.
+- **Fornecimento de ração**: registro de consumo com resumos por lote, baia e animal.
+- Cancelamento e correção preservam o histórico original — nenhuma edição destrutiva.
+
+---
+
+## 🚀 Como Executar Localmente
+
+### Pré-requisitos
+
+- **Node.js 18+** (recomendado 20 LTS ou superior)
+- **MongoDB** (instância local ou cluster no MongoDB Atlas)
+- **npm** (vem com o Node.js)
+
+---
+
+### 1. Rodando a `chico-api`
+
+```bash
+# 1. Acesse a pasta da API
+cd chico-api
+
+# 2. Instale as dependências
+npm install
+
+# 3. Crie o arquivo de variáveis de ambiente a partir do exemplo
+cp .env.example .env
+```
+
+Edite o `.env` com suas credenciais reais:
+
+```dotenv
+PORT=3000
+
+MONGO_URI=mongodb+srv://usuario:senha@cluster.mongodb.net/chico?retryWrites=true&w=majority
+
+JWT_SECRET=troque-este-valor-por-um-segredo-forte-e-aleatorio
+JWT_EXPIRES_IN=7d
+
+SMTP_HOST=smtp.seuprovedor.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=usuario
+SMTP_PASS=senha
+MAIL_FROM="Chico <no-reply@chico.com>"
+
+APP_RESET_URL=https://app.chico.com/reset-password
+
+# Opcional — restringe o CORS a domínios específicos (separados por vírgula).
+# Se omitido, o CORS libera todas as origens ("*").
+CORS_ORIGINS=http://localhost:5173
+```
+
+```bash
+# 4. Inicie o servidor em modo desenvolvimento (hot-reload via nodemon)
+npm run dev
+
+# ou, em modo produção
+npm start
+```
+
+A API sobe por padrão em `http://localhost:3000`.
+
+---
+
+### 2. Rodando a `chico-web`
+
+```bash
+# 1. Acesse a pasta do frontend (a partir da raiz do monorepo)
+cd chico-web
+
+# 2. Instale as dependências
+npm install
+
+# 3. Crie o arquivo de variáveis de ambiente a partir do exemplo
+cp .env.example .env
+```
+
+Edite o `.env` apontando para a API local (ou de produção):
+
+```dotenv
+# URL base da API do CHICO (sem barra no final)
+VITE_API_URL=http://localhost:3000
+```
+
+```bash
+# 4. Inicie o servidor de desenvolvimento
+npm run dev
+```
+
+O app sobe por padrão em `http://localhost:5173`.
+
+---
+
+## 📱 Build, PWA e Android
+
+### Build estático (Web / PWA)
+
+```bash
+cd chico-web
+
+# Verificação de tipos + build de produção (gera a pasta dist/)
+npm run build
+
+# Pré-visualizar o build de produção localmente
+npm run preview
+```
+
+O build já inclui o **service worker** e o **manifest** da PWA (gerados via `vite-plugin-pwa`), tornando o app instalável diretamente do navegador.
+
+> ⚠️ Garanta que `VITE_API_URL` esteja definida no ambiente de build (CI/hospedagem) **antes** de rodar `npm run build` — o valor é embutido estaticamente no bundle nesse momento.
+
+### Sincronização e build Android (Capacitor)
+
+```bash
+cd chico-web
+
+# 1. (Apenas na primeira vez) adiciona a plataforma Android ao projeto
+npm run android:add
+
+# 2. Builda o frontend e sincroniza os assets web com o projeto nativo
+npm run android:sync
+
+# 3. Abre o projeto no Android Studio para rodar/depurar no emulador ou dispositivo
+npx cap open android
+
+# Alternativa: gera o APK debug diretamente via linha de comando
+npm run android:apk
+```
+
+O app nativo usa o **appId** `br.com.pwell.chico` (configurado em `capacitor.config.ts`) e carrega o mesmo bundle web (`webDir: "dist"`) dentro do WebView Android com esquema `https`.
+
+---
+
+<p align="center">Desenvolvido para simplificar a gestão de granjas de suinocultura. 🐖</p>
