@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { lotesApi } from "../api/lotes.api";
 
 export const lotesKeys = {
@@ -8,6 +8,17 @@ export const lotesKeys = {
 
 export function useLotes() {
   return useQuery({ queryKey: lotesKeys.all, queryFn: lotesApi.listar });
+}
+
+export function useCriarLote() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: lotesApi.criar,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: lotesKeys.all });
+    }
+  });
 }
 
 export function useLote(id: string) {

@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Home, LayoutGrid, Boxes, Plus, LogOut } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { CreateLoteModal } from "@/features/lotes/components/CreateLoteModal";
+import { CreateBaiaModal } from "@/features/baias/components/CreateBaiaModal";
 
 const TABS = [
   { to: "/app", icon: Home, label: "Início" },
@@ -17,6 +20,7 @@ const TITLES: Record<string, string> = {
 export function AppLayout() {
   const { logout } = useAuth();
   const { pathname } = useLocation();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-105 bg-stone-50 shadow-xl">
@@ -36,22 +40,37 @@ export function AppLayout() {
       </main>
 
       <nav className="fixed bottom-0 z-40 w-full max-w-105 border-t border-stone-200 bg-white px-2 pb-4 pt-2">
-        <div className="flex items-end justify-around">
-          {TABS.slice(0, 2).map((t) => (
-            <Tab key={t.to} {...t} />
-          ))}
-          {/* FAB de registro: ligue no fluxo de formulários (pesagem, vacina...) */}
-          <button
-            aria-label="Registrar"
-            className="relative -top-5 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-900 text-white shadow-lg transition active:scale-95"
-          >
-            <Plus size={30} />
-          </button>
-          {TABS.slice(2).map((t) => (
-            <Tab key={t.to} {...t} />
-          ))}
+        <div className="flex items-center justify-between">
+          <div className="flex flex-1 items-center justify-around">
+            {TABS.slice(0, 2).map((t) => (
+              <Tab key={t.to} {...t} />
+            ))}
+          </div>
+          {/* Espaço reservado para o FAB, que fica sobreposto e centralizado via position absolute. */}
+          <div className="w-16 shrink-0" />
+          <div className="flex flex-1 items-center justify-around">
+            {TABS.slice(2).map((t) => (
+              <Tab key={t.to} {...t} />
+            ))}
+          </div>
         </div>
+
+        <button
+          type="button"
+          aria-label="Registrar"
+          onClick={() => setIsCreateOpen(true)}
+          className="pointer-events-auto absolute -top-6 left-1/2 z-50 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-emerald-900 text-white shadow-lg transition active:scale-95"
+        >
+          <Plus size={30} />
+        </button>
       </nav>
+
+      {pathname === "/app/lotes" && (
+        <CreateLoteModal open={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
+      )}
+      {pathname === "/app/baias" && (
+        <CreateBaiaModal open={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
+      )}
     </div>
   );
 }

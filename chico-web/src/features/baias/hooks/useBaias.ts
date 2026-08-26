@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { baiasApi } from "../api/baias.api";
 
 export const baiasKeys = {
@@ -8,6 +8,17 @@ export const baiasKeys = {
 
 export function useBaias() {
   return useQuery({ queryKey: baiasKeys.all, queryFn: baiasApi.listar });
+}
+
+export function useCriarBaia() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: baiasApi.criar,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: baiasKeys.all });
+    }
+  });
 }
 
 export function useBaia(id: string) {

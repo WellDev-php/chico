@@ -50,6 +50,18 @@ export interface Baia {
   updatedAt: string;
 }
 
+export interface NovaBaiaInput {
+  codigo?: string;
+  nome: string;
+  descricao?: string;
+  setor?: string;
+  finalidade: FinalidadeBaia;
+  capacidadeMaxima: number;
+  areaM2?: number;
+  estrutura?: string;
+  observacoes?: string;
+}
+
 // ---- Lote ----
 export type FaseProdutiva =
   | "creche"
@@ -72,6 +84,20 @@ export interface Lote {
   quantidadeAtual?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export type OrigemAnimal = "nascimento" | "compra" | "transferencia" | "outro";
+
+export interface NovoLoteInput {
+  codigo?: string;
+  nome: string;
+  descricao?: string;
+  fase: FaseProdutiva;
+  origem: OrigemAnimal;
+  quantidadeInicial: number;
+  pesoMedioInicial?: number;
+  dataEntrada?: string;
+  observacoes?: string;
 }
 
 // ---- Vacinação / reforços ----
