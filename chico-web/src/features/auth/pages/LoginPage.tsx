@@ -13,7 +13,7 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? "/";
+  const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? "/app";
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

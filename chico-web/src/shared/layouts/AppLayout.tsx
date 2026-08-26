@@ -3,12 +3,16 @@ import { Home, LayoutGrid, Boxes, Plus, LogOut } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const TABS = [
-  { to: "/", icon: Home, label: "Início" },
-  { to: "/baias", icon: LayoutGrid, label: "Baias" },
-  { to: "/lotes", icon: Boxes, label: "Lotes" }
+  { to: "/app", icon: Home, label: "Início" },
+  { to: "/app/baias", icon: LayoutGrid, label: "Baias" },
+  { to: "/app/lotes", icon: Boxes, label: "Lotes" }
 ];
 
-const TITLES: Record<string, string> = { "/": "CHICO", "/baias": "Baias", "/lotes": "Lotes" };
+const TITLES: Record<string, string> = {
+  "/app": "CHICO",
+  "/app/baias": "Baias",
+  "/app/lotes": "Lotes"
+};
 
 export function AppLayout() {
   const { logout } = useAuth();
@@ -56,7 +60,7 @@ function Tab({ to, icon: Icon, label }: (typeof TABS)[number]) {
   return (
     <NavLink
       to={to}
-      end={to === "/"}
+      end={to === "/app"}
       className={({ isActive }) =>
         `flex min-w-16 flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 ${
           isActive ? "text-emerald-900" : "text-stone-400"

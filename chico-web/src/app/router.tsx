@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 import { ProtectedRoute } from "@/shared/components/ProtectedRoute";
 import { AppLayout } from "@/shared/layouts/AppLayout";
+import { LandingPage } from "@/features/landing/pages/LandingPage";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { SignupPage } from "@/features/auth/pages/SignupPage";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
@@ -8,6 +9,7 @@ import { BaiasPage } from "@/features/baias/pages/BaiasPage";
 import { LotesPage } from "@/features/lotes/pages/LotesPage";
 
 export const router = createBrowserRouter([
+  { path: "/", element: <LandingPage /> },
   { path: "/login", element: <LoginPage /> },
   { path: "/signup", element: <SignupPage /> },
   {
@@ -16,9 +18,9 @@ export const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { path: "/", element: <DashboardPage /> },
-          { path: "/baias", element: <BaiasPage /> },
-          { path: "/lotes", element: <LotesPage /> }
+          { path: "/app", element: <DashboardPage /> },
+          { path: "/app/baias", element: <BaiasPage /> },
+          { path: "/app/lotes", element: <LotesPage /> }
         ]
       }
     ]

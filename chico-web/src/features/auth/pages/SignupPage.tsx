@@ -23,7 +23,7 @@ export function SignupPage() {
     setSubmitting(true);
     try {
       await signup(form);
-      navigate("/", { replace: true });
+      navigate("/app", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Falha ao criar a conta. Tente novamente.");
     } finally {
