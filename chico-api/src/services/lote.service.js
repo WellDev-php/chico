@@ -1,5 +1,5 @@
 import loteRepository from "../repositories/lote.repository.js";
-import movimentacaoRepository from "../repositories/loteMovimentacao.repository.js";
+import movimentacaoRepository from "../repositories/LoteMovimentacao.repository.js";
 import AppError from "../utils/appError.utils.js";
 import {
   FASES_PRODUTIVAS,
