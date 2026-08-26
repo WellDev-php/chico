@@ -112,3 +112,105 @@ export const cancelarLoteController = async (req, res) => {
       .json({ success: false, message: error.message });
   }
 };
+
+export const registrarMorteController = async (req, res) => {
+  try {
+    const { quantidade, motivo, referencia } = req.body;
+    const lote = await LoteService.registrarMorte(
+      req.farmId,
+      req.user._id,
+      req.params.id,
+      { quantidade, motivo, referencia },
+    );
+    res.status(200).json({ success: true, data: lote });
+  } catch (error) {
+    res
+      .status(error.statusCode || 500)
+      .json({ success: false, message: error.message });
+  }
+};
+
+export const registrarVendaController = async (req, res) => {
+  try {
+    const { quantidade, motivo, pesoMedioMomento, referencia } = req.body;
+    const lote = await LoteService.registrarVenda(
+      req.farmId,
+      req.user._id,
+      req.params.id,
+      { quantidade, motivo, pesoMedioMomento, referencia },
+    );
+    res.status(200).json({ success: true, data: lote });
+  } catch (error) {
+    res
+      .status(error.statusCode || 500)
+      .json({ success: false, message: error.message });
+  }
+};
+
+export const registrarAbateController = async (req, res) => {
+  try {
+    const { quantidade, motivo, pesoMedioMomento, referencia } = req.body;
+    const lote = await LoteService.registrarAbate(
+      req.farmId,
+      req.user._id,
+      req.params.id,
+      { quantidade, motivo, pesoMedioMomento, referencia },
+    );
+    res.status(200).json({ success: true, data: lote });
+  } catch (error) {
+    res
+      .status(error.statusCode || 500)
+      .json({ success: false, message: error.message });
+  }
+};
+
+export const registrarEntradaController = async (req, res) => {
+  try {
+    const { quantidade, motivo, pesoMedioMomento, referencia } = req.body;
+    const lote = await LoteService.registrarEntrada(
+      req.farmId,
+      req.user._id,
+      req.params.id,
+      { quantidade, motivo, pesoMedioMomento, referencia },
+    );
+    res.status(200).json({ success: true, data: lote });
+  } catch (error) {
+    res
+      .status(error.statusCode || 500)
+      .json({ success: false, message: error.message });
+  }
+};
+
+export const registrarAjusteController = async (req, res) => {
+  try {
+    const { quantidade, motivo } = req.body;
+    const lote = await LoteService.registrarAjuste(
+      req.farmId,
+      req.user._id,
+      req.params.id,
+      { quantidade, motivo },
+    );
+    res.status(200).json({ success: true, data: lote });
+  } catch (error) {
+    res
+      .status(error.statusCode || 500)
+      .json({ success: false, message: error.message });
+  }
+};
+
+export const registrarTransferenciaController = async (req, res) => {
+  try {
+    const { loteDestinoId, quantidade, motivo } = req.body;
+    const resultado = await LoteService.transferir(
+      req.farmId,
+      req.user._id,
+      req.params.id,
+      { loteDestinoId, quantidade, motivo },
+    );
+    res.status(200).json({ success: true, data: resultado });
+  } catch (error) {
+    res
+      .status(error.statusCode || 500)
+      .json({ success: false, message: error.message });
+  }
+};

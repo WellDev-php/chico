@@ -194,10 +194,11 @@ class LoteService {
   }
 
   // -------------------------------------------------------------------------
-  // SEAM para módulos futuros (Mortalidade, Vendas, Abates, Transferências...).
-  // É o único caminho para alterar o efetivo: aplica o delta atomicamente e
-  // registra no livro-razão. Não há rota pública para isto ainda — cada módulo
-  // futuro exporá suas próprias operações chamando este método.
+  // Núcleo de toda movimentação de efetivo: aplica o delta atomicamente e
+  // registra no livro-razão. As operações semânticas abaixo (morte, venda,
+  // abate, entrada, ajuste, transferir) são a camada pública sobre este
+  // método — cada uma decide o sinal do delta e o que é obrigatório para
+  // aquele tipo de evento antes de chamá-lo.
   // -------------------------------------------------------------------------
   async registrarMovimentacao(
     farmId,
@@ -246,6 +247,169 @@ class LoteService {
     });
 
     return atualizado;
+  }
+
+  // -------------------------------------------------------------------------
+  // Operações semânticas sobre registrarMovimentacao(). Cada uma valida o que
+  // é específico daquele tipo de evento e força o sinal correto do delta —
+  // quem chama a rota não escolhe se é entrada ou saída, o tipo já decide.
+  // -------------------------------------------------------------------------
+
+  async registrarMorte(farmId, userId, loteId, { quantidade, motivo, referencia } = {}) {
+    if (!motivo || !motivo.trim()) {
+      throw new AppError("Informe o motivo/causa da morte", 400);
+    }
+    return this.registrarMovimentacao(farmId, userId, loteId, {
+      tipo: "morte",
+      quantidade: -Math.abs(Number(quantidade)),
+      motivo,
+      referencia,
+    });
+  }
+
+  async registrarVenda(
+    farmId,
+    userId,
+    loteId,
+    { quantidade, motivo, pesoMedioMomento, referencia } = {},
+  ) {
+    return this.registrarMovimentacao(farmId, userId, loteId, {
+      tipo: "venda",
+      quantidade: -Math.abs(Number(quantidade)),
+      motivo,
+      pesoMedioMomento,
+      referencia,
+    });
+  }
+
+  async registrarAbate(
+    farmId,
+    userId,
+    loteId,
+    { quantidade, motivo, pesoMedioMomento, referencia } = {},
+  ) {
+    return this.registrarMovimentacao(farmId, userId, loteId, {
+      tipo: "abate",
+      quantidade: -Math.abs(Number(quantidade)),
+      motivo,
+      pesoMedioMomento,
+      referencia,
+    });
+  }
+
+  async registrarEntrada(
+    farmId,
+    userId,
+    loteId,
+    { quantidade, motivo, pesoMedioMomento, referencia } = {},
+  ) {
+    return this.registrarMovimentacao(farmId, userId, loteId, {
+      tipo: "entrada",
+      quantidade: Math.abs(Number(quantidade)),
+      motivo,
+      pesoMedioMomento,
+      referencia,
+    });
+  }
+
+  // Ajuste manual: única movimentação que aceita delta positivo OU negativo
+  // fora de um evento zootécnico nomeado — por isso motivo é obrigatório
+  // (é uma correção auditada, não um evento do dia a dia).
+  async registrarAjuste(farmId, userId, loteId, { quantidade, motivo } = {}) {
+    if (!motivo || !motivo.trim()) {
+      throw new AppError(
+        "Todo ajuste manual exige motivo — é uma correção auditada",
+        400,
+      );
+    }
+    return this.registrarMovimentacao(farmId, userId, loteId, {
+      tipo: "ajuste",
+      quantidade,
+      motivo,
+    });
+  }
+
+  // Transferência entre dois lotes DA MESMA GRANJA. É a única operação que
+  // toca dois documentos Lote, então registrarMovimentacao() sozinho não
+  // basta. Sem replica set/session no projeto ainda, aplicamos em duas
+  // etapas com estorno manual se a segunda falhar — não é atômico de
+  // verdade (existe uma janela de corrida entre as duas escritas). Se
+  // precisar de garantia total, isso pede Mongo em replica set + transação.
+  async transferir(
+    farmId,
+    userId,
+    loteOrigemId,
+    { loteDestinoId, quantidade, motivo } = {},
+  ) {
+    if (!loteDestinoId) {
+      throw new AppError("Informe o lote de destino", 400);
+    }
+    if (String(loteDestinoId) === String(loteOrigemId)) {
+      throw new AppError(
+        "O lote de destino deve ser diferente do lote de origem",
+        400,
+      );
+    }
+    const qtd = Number(quantidade);
+    if (!Number.isInteger(qtd) || qtd <= 0) {
+      throw new AppError(
+        "A quantidade transferida deve ser um inteiro maior que zero",
+        400,
+      );
+    }
+
+    const destino = await loteRepository.findByFarmAndId(farmId, loteDestinoId);
+    if (!destino) {
+      throw new AppError("Lote de destino não encontrado nesta granja", 404);
+    }
+
+    const origemAtualizado = await this.registrarMovimentacao(
+      farmId,
+      userId,
+      loteOrigemId,
+      {
+        tipo: "transferencia_saida",
+        quantidade: -qtd,
+        motivo,
+        referencia: { tipo: "lote", id: destino._id },
+      },
+    );
+
+    try {
+      const destinoAtualizado = await this.registrarMovimentacao(
+        farmId,
+        userId,
+        loteDestinoId,
+        {
+          tipo: "transferencia_entrada",
+          quantidade: qtd,
+          motivo,
+          referencia: { tipo: "lote", id: loteOrigemId },
+        },
+      );
+      return { origem: origemAtualizado, destino: destinoAtualizado };
+    } catch (error) {
+      // Estorna a saída do lote de origem antes de propagar o erro.
+      await loteRepository
+        .aplicarDelta(farmId, loteOrigemId, qtd)
+        .catch(() => {});
+      await movimentacaoRepository
+        .create({
+          farm: farmId,
+          lote: loteOrigemId,
+          tipo: "ajuste",
+          quantidade: qtd,
+          quantidadeResultante: origemAtualizado.quantidadeAtual + qtd,
+          motivo:
+            "Estorno automático: falha ao concluir transferência para o lote de destino",
+          registradoPor: userId,
+        })
+        .catch(() => {});
+      throw new AppError(
+        "Não foi possível concluir a transferência no lote de destino; a saída do lote de origem foi estornada.",
+        error.statusCode || 500,
+      );
+    }
   }
 
   // Seam para o módulo de Pesagens (atualizará o peso médio atual do lote).
