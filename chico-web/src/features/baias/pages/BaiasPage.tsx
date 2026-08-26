@@ -1,6 +1,8 @@
 import { useBaias } from "../hooks/useBaias";
 import { Spinner } from "@/shared/components/Spinner";
 import { ErrorState } from "@/shared/components/ErrorState";
+import { EmptyState } from "@/shared/components/EmptyState";
+import { useOpenCreate } from "@/shared/layouts/AppLayout";
 import type { Baia } from "@/types/api";
 
 function corDaBaia(b: Baia) {
@@ -13,15 +15,18 @@ function corDaBaia(b: Baia) {
 
 export function BaiasPage() {
   const { data: baias, isPending, isError, error, refetch } = useBaias();
+  const { openCreate } = useOpenCreate();
 
   if (isPending) return <Spinner label="Carregando baias…" />;
   if (isError) return <ErrorState error={error} retry={refetch} />;
 
   if (!baias.length)
     return (
-      <p className="px-6 py-16 text-center text-sm text-stone-400">
-        Nenhuma baia cadastrada ainda. Crie a primeira pelo botão + (owner/manager).
-      </p>
+      <EmptyState
+        message="Nenhuma baia cadastrada ainda."
+        actionLabel="Criar baia"
+        onCreate={openCreate}
+      />
     );
 
   return (

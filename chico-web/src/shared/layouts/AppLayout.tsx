@@ -1,26 +1,40 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Home, LayoutGrid, Boxes, Plus, LogOut } from "lucide-react";
+import { NavLink, Outlet, useLocation, useOutletContext } from "react-router-dom";
+import { Home, LayoutGrid, Boxes, ClipboardList, Plus, LogOut } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { CreateLoteModal } from "@/features/lotes/components/CreateLoteModal";
 import { CreateBaiaModal } from "@/features/baias/components/CreateBaiaModal";
+import { CreateManejoModal } from "@/features/manejo/components/CreateManejoModal";
 
 const TABS = [
   { to: "/app", icon: Home, label: "Início" },
   { to: "/app/baias", icon: LayoutGrid, label: "Baias" },
-  { to: "/app/lotes", icon: Boxes, label: "Lotes" }
+  { to: "/app/lotes", icon: Boxes, label: "Lotes" },
+  { to: "/app/manejo", icon: ClipboardList, label: "Manejo" }
 ];
 
 const TITLES: Record<string, string> = {
   "/app": "CHICO",
   "/app/baias": "Baias",
-  "/app/lotes": "Lotes"
+  "/app/lotes": "Lotes",
+  "/app/manejo": "Manejo"
 };
+
+interface AppOutletContext {
+  openCreate: () => void;
+}
+
+export function useOpenCreate() {
+  return useOutletContext<AppOutletContext>();
+}
 
 export function AppLayout() {
   const { logout } = useAuth();
   const { pathname } = useLocation();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  const openCreate = () => setIsCreateOpen(true);
+  const closeCreate = () => setIsCreateOpen(false);
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-105 bg-stone-50 shadow-xl">
@@ -36,7 +50,7 @@ export function AppLayout() {
       </header>
 
       <main>
-        <Outlet />
+        <Outlet context={{ openCreate } satisfies AppOutletContext} />
       </main>
 
       <nav className="fixed bottom-0 z-40 w-full max-w-105 border-t border-stone-200 bg-white px-2 pb-4 pt-2">
@@ -58,19 +72,16 @@ export function AppLayout() {
         <button
           type="button"
           aria-label="Registrar"
-          onClick={() => setIsCreateOpen(true)}
+          onClick={openCreate}
           className="pointer-events-auto absolute -top-6 left-1/2 z-50 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-emerald-900 text-white shadow-lg transition active:scale-95"
         >
           <Plus size={30} />
         </button>
       </nav>
 
-      {pathname === "/app/lotes" && (
-        <CreateLoteModal open={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
-      )}
-      {pathname === "/app/baias" && (
-        <CreateBaiaModal open={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
-      )}
+      {pathname === "/app/lotes" && <CreateLoteModal open={isCreateOpen} onClose={closeCreate} />}
+      {pathname === "/app/baias" && <CreateBaiaModal open={isCreateOpen} onClose={closeCreate} />}
+      {pathname === "/app/manejo" && <CreateManejoModal open={isCreateOpen} onClose={closeCreate} />}
     </div>
   );
 }

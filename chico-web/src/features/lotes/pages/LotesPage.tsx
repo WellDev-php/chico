@@ -1,6 +1,8 @@
 import { useLotes } from "../hooks/useLotes";
 import { Spinner } from "@/shared/components/Spinner";
 import { ErrorState } from "@/shared/components/ErrorState";
+import { EmptyState } from "@/shared/components/EmptyState";
+import { useOpenCreate } from "@/shared/layouts/AppLayout";
 import type { FaseProdutiva } from "@/types/api";
 
 const FASE_COR: Record<FaseProdutiva, string> = {
@@ -15,15 +17,14 @@ const FASE_COR: Record<FaseProdutiva, string> = {
 
 export function LotesPage() {
   const { data: lotes, isPending, isError, error, refetch } = useLotes();
+  const { openCreate } = useOpenCreate();
 
   if (isPending) return <Spinner label="Carregando lotes…" />;
   if (isError) return <ErrorState error={error} retry={refetch} />;
 
   if (!lotes.length)
     return (
-      <p className="px-6 py-16 text-center text-sm text-stone-400">
-        Nenhum lote ativo. Crie um lote para começar o acompanhamento.
-      </p>
+      <EmptyState message="Nenhum lote ativo." actionLabel="Criar lote" onCreate={openCreate} />
     );
 
   return (
