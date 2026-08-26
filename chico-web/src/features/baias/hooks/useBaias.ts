@@ -1,0 +1,19 @@
+import { useQuery } from "@tanstack/react-query";
+import { baiasApi } from "../api/baias.api";
+
+export const baiasKeys = {
+  all: ["baias"] as const,
+  detail: (id: string) => ["baias", id] as const
+};
+
+export function useBaias() {
+  return useQuery({ queryKey: baiasKeys.all, queryFn: baiasApi.listar });
+}
+
+export function useBaia(id: string) {
+  return useQuery({
+    queryKey: baiasKeys.detail(id),
+    queryFn: () => baiasApi.buscar(id),
+    enabled: Boolean(id)
+  });
+}
