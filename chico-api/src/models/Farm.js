@@ -21,6 +21,9 @@ const farmSchema = new Schema(
       default: "free",
     },
     isActive: { type: Boolean, default: true },
+    // Granja de demonstração: aberta a visitantes e recriada periodicamente
+    demo: { type: Boolean, default: false, index: true },
+    demoRecriadaEm: { type: Date, default: null },
   },
   { timestamps: true },
 );

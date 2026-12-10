@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom";
 import { Github } from "lucide-react";
 import { Brinco } from "@/shared/components/Brinco";
+import { BotaoVisitante } from "@/shared/components/BotaoVisitante";
 
 const GITHUB_URL = "https://github.com/WellDev-php/chico";
 
@@ -28,13 +28,11 @@ export function HeroSection() {
             movimentação fica registrada, e os dados de uma granja nunca se misturam com os de
             outra.
           </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link
-              to="/login"
-              className="rounded-xl bg-brinco px-7 py-4 text-center text-lg font-semibold text-stone-900 transition hover:bg-[#f7d34f]"
-            >
-              Testar demonstração
-            </Link>
+          <div className="mt-9 flex flex-col items-start gap-3 sm:flex-row">
+            <BotaoVisitante
+              texto="Testar demonstração"
+              className="w-full rounded-xl bg-brinco px-7 py-4 text-center text-lg font-semibold text-stone-900 transition hover:bg-[#f7d34f]"
+            />
             <a
               href={GITHUB_URL}
               target="_blank"

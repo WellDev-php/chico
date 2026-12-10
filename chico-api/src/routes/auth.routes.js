@@ -7,6 +7,7 @@ import {
   forgotPasswordController,
   resetPasswordController,
   meController,
+  demoController,
 } from "../controllers/auth.controller.js";
 
 const router = Router();
@@ -14,6 +15,8 @@ const router = Router();
 // Públicas
 router.post("/signup", signupController);
 router.post("/login", loginController);
+// Entrada sem cadastro na granja de demonstração (só com DEMO_ENABLED=true)
+router.post("/demo", demoController);
 router.post("/forgot-password", forgotPasswordController);
 router.post("/reset-password", resetPasswordController);
 

@@ -1,4 +1,5 @@
 import AuthService from "../services/auth.service.js";
+import DemoService from "../services/demo.service.js";
 
 export const signupController = async (req, res) => {
   try {
@@ -69,5 +70,18 @@ export const meController = async (req, res) => {
     res
       .status(error.statusCode || 500)
       .json({ success: false, message: error.message });
+  }
+};
+
+export const demoController = async (req, res) => {
+  try {
+    const result = await DemoService.entrarComoVisitante();
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    if (!error.isOperational) console.error(error);
+    res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.isOperational ? error.message : "Erro interno do servidor",
+    });
   }
 };

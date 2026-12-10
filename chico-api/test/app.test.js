@@ -32,3 +32,15 @@ test("rotas protegidas exigem token", async () => {
     assert.equal(res.body.success, false);
   }
 });
+
+test("entrada de visitante fica desligada sem DEMO_ENABLED", async () => {
+  const anterior = process.env.DEMO_ENABLED;
+  delete process.env.DEMO_ENABLED;
+  try {
+    const res = await request(app).post("/auth/demo");
+    assert.equal(res.status, 404);
+    assert.equal(res.body.success, false);
+  } finally {
+    if (anterior !== undefined) process.env.DEMO_ENABLED = anterior;
+  }
+});

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/WellDev-php/chico/actions/workflows/ci.yml/badge.svg)](https://github.com/WellDev-php/chico/actions/workflows/ci.yml)
 
-**🔗 Demo:** [chico-seven-bice.vercel.app](https://chico-seven-bice.vercel.app)
+**🔗 Demo:** [chico-seven-bice.vercel.app](https://chico-seven-bice.vercel.app) — clique em **Testar demonstração** para entrar numa granja de exemplo sem cadastro (a primeira entrada pode levar até 1 minuto enquanto o servidor acorda).
 
 <p>
   <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
@@ -201,6 +201,12 @@ npm run dev
 ```
 
 O app sobe por padrão em `http://localhost:5173`.
+
+---
+
+## 🧪 Granja de demonstração
+
+Com `DEMO_ENABLED=true`, a rota `POST /auth/demo` entra numa granja de exemplo com 12 baias, lotes com histórico, pesagens, ração, vacinas (com reforço atrasado e lote em carência) e matrizes em fases diferentes do ciclo. Os dados são montados pelos próprios services, então seguem as mesmas regras do app, e são recriados a cada `DEMO_RESET_HORAS` horas. Para recriar na hora: `npm run demo:recriar`.
 
 ---
 

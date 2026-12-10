@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { authApi } from "../api/auth.api";
 import { getToken, setToken, clearToken } from "@/shared/lib/authToken";
 import type { Role, User } from "@/types/api";
@@ -14,7 +7,13 @@ interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  signup: (input: { name: string; email: string; password: string; farmName: string }) => Promise<void>;
+  entrarComoVisitante: () => Promise<void>;
+  signup: (input: {
+    name: string;
+    email: string;
+    password: string;
+    farmName: string;
+  }) => Promise<void>;
   logout: () => void;
   /** RBAC no front: esconda ações que o backend vai negar (requireRole). */
   hasRole: (...roles: Role[]) => boolean;
@@ -52,6 +51,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(u);
   }, []);
 
+  const entrarComoVisitante = useCallback(async () => {
+    const { user: u, token } = await authApi.demo();
+    setToken(token);
+    setUser(u);
+  }, []);
+
   const signup = useCallback(
     async (input: { name: string; email: string; password: string; farmName: string }) => {
       const { user: u, token } = await authApi.signup(input);
@@ -72,7 +77,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, hasRole }}>
+    <AuthContext.Provider
+      value={{ user, isLoading, login, entrarComoVisitante, signup, logout, hasRole }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -233,6 +233,44 @@ describe("fluxo completo da granja (MongoDB)", { skip: !URI && "defina MONGO_URI
     assert.equal(desmame.body.data.desmame.mortalidadeMaternidadePct, 8.3);
   });
 
+  test("granja de demonstração: visitante entra e encontra a granja em uso", async () => {
+    process.env.DEMO_ENABLED = "true";
+    const entrada = await request(app).post("/auth/demo");
+    assert.equal(entrada.status, 200, JSON.stringify(entrada.body));
+    const visitante = entrada.body.data.token;
+    assert.equal(entrada.body.data.user.role, "manager");
+    assert.equal(entrada.body.data.user.password, undefined);
+
+    const [baias, lotes, matrizes, reforcos, mortalidade, previstos] = await Promise.all([
+      api("get", "/baias", visitante),
+      api("get", "/lotes", visitante),
+      api("get", "/reproducao/matrizes", visitante),
+      api("get", "/vacinas/reforcos-pendentes", visitante),
+      api("get", "/lotes/indicadores/mortalidade?dias=30", visitante),
+      api("get", "/reproducao/partos-previstos?dias=7", visitante)
+    ]);
+    assert.equal(baias.body.data.length, 12);
+    assert.equal(lotes.body.data.length, 4);
+    assert.equal(matrizes.body.data.length, 7);
+    assert.equal(reforcos.body.data.length, 2);
+    assert.equal(mortalidade.body.data.mortes, 7);
+    assert.equal(previstos.body.data.length, 2);
+
+    const terminacao = lotes.body.data.find((l) => l.codigo === "T-004");
+    assert.equal(terminacao.quantidadeAtual, 37);
+    const ind = await api("get", `/lotes/${terminacao._id}/indicadores`, visitante);
+    assert.ok(ind.body.data.carencia, "lote em carência de amoxicilina");
+    assert.ok(ind.body.data.conversaoAlimentar > 0);
+
+    // A segunda entrada reaproveita a mesma granja (sem recriar)
+    const segunda = await request(app).post("/auth/demo");
+    assert.equal(segunda.body.data.user.farm, entrada.body.data.user.farm);
+
+    // E a granja demo não aparece para outros usuários
+    const minhas = await api("get", "/lotes");
+    assert.ok(minhas.body.data.every((l) => l.codigo !== "G-007"));
+  });
+
   test("outra granja não enxerga nem altera os dados", async () => {
     const lista = await api("get", "/lotes", outroToken);
     assert.equal(lista.status, 200);

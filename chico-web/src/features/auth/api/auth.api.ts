@@ -10,5 +10,8 @@ export const authApi = {
 
   me: () => api.get<User>("/auth/me"),
 
+  // Granja de demonstração, sem cadastro
+  demo: () => api.post<AuthResponse>("/auth/demo"),
+
   forgotPassword: (email: string) => api.post<void>("/auth/forgot-password", { email })
 };
