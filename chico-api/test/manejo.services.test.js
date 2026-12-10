@@ -15,7 +15,8 @@ import vacinacaoRepository from "../src/repositories/vacinacao.repository.js";
 import racaoRepository from "../src/repositories/racao.repository.js";
 import fornecimentoRepository from "../src/repositories/fornecimento.repository.js";
 import partoRepository from "../src/repositories/parto.repository.js";
-import { colecao, comStubs } from "./helpers.js";
+import matrizRepository from "../src/repositories/matriz.repository.js";
+import { colecao, comStubs, stub } from "./helpers.js";
 
 const FARM = "farm-1";
 const LOTE = { _id: "L1", status: "ativo", fase: "terminacao", quantidadeAtual: 40 };
@@ -218,7 +219,8 @@ test("parto soma a leitegada e calcula peso médio pelos nascidos vivos", async 
     [
       [baiaRepository, repoBaia],
       [loteRepository, repoLote],
-      [partoRepository, { create: p.criar }]
+      [partoRepository, { create: p.criar }],
+      [matrizRepository, { findByFarmAndIdentificacao: async () => null }]
     ],
     async () => {
       const parto = await partoService.registrar(FARM, "u", {
@@ -234,7 +236,8 @@ test("parto soma a leitegada e calcula peso médio pelos nascidos vivos", async 
   );
 });
 
-test("parto recusa total divergente e término antes do início", async () => {
+test("parto recusa total divergente e término antes do início", async (t) => {
+  t.after(stub(matrizRepository, { findByFarmAndIdentificacao: async () => null }));
   const base = { matrizIdentificacao: "M-1", inicio: "2026-12-01T08:00:00Z" };
   await assert.rejects(
     partoService.registrar(FARM, "u", { ...base, leitegada: { nascidosVivos: 10, totalNascidos: 12 } }),

@@ -10,6 +10,7 @@ import vacinaRoutes from "./routes/vacinacao.routes.js";
 import partoRoutes from "./routes/parto.routes.js";
 import racaoRoutes from "./routes/racao.routes.js";
 import fornecimentoRoutes from "./routes/fornecimento.routes.js";
+import reproducaoRoutes from "./routes/reproducao.routes.js";
 
 const app = express();
 
@@ -58,6 +59,7 @@ app.use("/pesagens", pesagemRoutes);
 app.use("/vacinas", vacinaRoutes);
 app.use("/partos", partoRoutes);
 app.use("/racoes", racaoRoutes);
+app.use("/reproducao", reproducaoRoutes);
 app.use("/fornecimentos", fornecimentoRoutes);
 
 // Rota não encontrada: mantém o contrato JSON da API em vez do 404 HTML padrão do Express.

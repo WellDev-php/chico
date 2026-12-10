@@ -56,6 +56,12 @@ const partoSchema = new Schema(
     leitegada: { type: leitegadaSchema, default: () => ({}) },
 
     observacoes: { type: String, trim: true, default: "" },
+
+    // Desmame da leitegada: os leitões passam para um lote de creche
+    desmame: {
+      type: new Schema({ data: Date, lote: { type: Schema.Types.ObjectId, ref: "Lote" } }, { _id: false }),
+      default: null,
+    },
     responsavel: { type: Schema.Types.ObjectId, ref: "User" },
 
     status: { type: String, enum: STATUS_PARTO, default: "ativa", index: true },

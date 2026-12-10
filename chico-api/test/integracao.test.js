@@ -193,6 +193,46 @@ describe("fluxo completo da granja (MongoDB)", { skip: !URI && "defina MONGO_URI
     assert.equal(granja.body.data.porCausa[0].causa, "respiratoria");
   });
 
+  test("reprodução: matriz, cobertura, diagnóstico, parto e desmame", async () => {
+    const matriz = await api("post", "/reproducao/matrizes").send({ identificacao: "m-102" });
+    assert.equal(matriz.status, 201, JSON.stringify(matriz.body));
+    ids.matriz = matriz.body.data._id;
+
+    const coberta = await api("post", `/reproducao/matrizes/${ids.matriz}/coberturas`).send({
+      data: new Date(Date.now() - 115 * 86_400_000).toISOString()
+    });
+    assert.equal(coberta.status, 201, JSON.stringify(coberta.body));
+    const diag = await api("patch", `/reproducao/gestacoes/${coberta.body.data._id}/diagnostico`).send({
+      resultado: "positivo"
+    });
+    assert.equal(diag.body.data.status, "confirmada");
+
+    const previstos = await api("get", "/reproducao/partos-previstos?dias=7");
+    assert.equal(previstos.body.data.length, 1);
+
+    const parto = await api("post", "/partos").send({
+      matrizIdentificacao: "M-102",
+      inicio: new Date(Date.now() - 24 * 86_400_000).toISOString(),
+      leitegada: { nascidosVivos: 12, natimortos: 1 }
+    });
+    assert.equal(parto.status, 201, JSON.stringify(parto.body));
+    assert.equal(parto.body.data.matriz, ids.matriz);
+
+    const detalhe = await api("get", `/reproducao/matrizes/${ids.matriz}`);
+    assert.equal(detalhe.body.data.matriz.categoria, "matriz");
+    assert.equal(detalhe.body.data.gestacoes[0].status, "parida");
+
+    const desmame = await api("post", "/reproducao/desmames").send({
+      partoIds: [parto.body.data._id],
+      quantidade: 11,
+      pesoMedio: 6.5
+    });
+    assert.equal(desmame.status, 201, JSON.stringify(desmame.body));
+    assert.equal(desmame.body.data.fase, "creche");
+    assert.equal(desmame.body.data.quantidadeAtual, 11);
+    assert.equal(desmame.body.data.desmame.mortalidadeMaternidadePct, 8.3);
+  });
+
   test("outra granja não enxerga nem altera os dados", async () => {
     const lista = await api("get", "/lotes", outroToken);
     assert.equal(lista.status, 200);

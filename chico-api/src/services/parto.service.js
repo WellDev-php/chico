@@ -3,6 +3,8 @@ import baiaRepository from "../repositories/baia.repository.js";
 import loteRepository from "../repositories/lote.repository.js";
 import AppError from "../utils/appError.utils.js";
 import { TIPOS_PARTO } from "../models/Parto.js";
+import matrizRepository from "../repositories/matriz.repository.js";
+import reproducaoService from "./reproducao.service.js";
 
 const arredondar = (n) => Number(Number(n).toFixed(3));
 const DIA_MS = 86_400_000;
@@ -141,8 +143,35 @@ class PartoService {
     // liberada para novo ciclo. Hoje apenas preservamos o vínculo acima.
   }
 
+  // Se a matriz estiver cadastrada (por id ou pelo brinco), o parto fica
+  // vinculado a ela e encerra a gestação aberta. Sem cadastro, segue só com
+  // a identificação textual, como antes.
   async registrar(farmId, userId, payload) {
-    return this._construir(farmId, userId, payload);
+    let matriz = null;
+    if (payload.matrizId) {
+      matriz = await matrizRepository.findByFarmAndId(farmId, payload.matrizId);
+      if (!matriz) throw new AppError("Matriz não encontrada nesta granja", 404);
+    } else if (payload.matrizIdentificacao) {
+      matriz = await matrizRepository.findByFarmAndIdentificacao(farmId, payload.matrizIdentificacao);
+    }
+    if (matriz && matriz.status !== "ativa") {
+      throw new AppError("A matriz informada não está mais no plantel", 409);
+    }
+
+    const parto = await this._construir(farmId, userId, {
+      ...payload,
+      matrizId: matriz?._id ?? null,
+      matrizIdentificacao: matriz?.identificacao ?? payload.matrizIdentificacao,
+    });
+
+    if (matriz) {
+      const gestacao = await reproducaoService.encerrarGestacaoPorParto(farmId, matriz, parto);
+      if (gestacao) {
+        parto.gestacao = gestacao._id;
+        await partoRepository.save(parto);
+      }
+    }
+    return parto;
   }
 
   async cancelar(farmId, userId, partoId, { motivo } = {}) {

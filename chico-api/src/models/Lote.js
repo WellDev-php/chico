@@ -111,6 +111,22 @@ const loteSchema = new Schema(
     dataSaida: { type: Date, default: null }, // preenchida ao finalizar/cancelar
 
     observacoes: { type: String, trim: true, default: "" },
+
+    // Preenchido quando o lote nasce de um desmame (leitões da maternidade)
+    desmame: {
+      type: new mongoose.Schema(
+        {
+          data: Date,
+          idadeMediaDias: Number,
+          nascidosVivos: Number,
+          desmamados: Number,
+          mortalidadeMaternidadePct: Number,
+          partos: [{ type: mongoose.Schema.Types.ObjectId, ref: "Parto" }],
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     motivoCancelamento: { type: String, default: null },
 
     // Auditoria — o histórico nunca se perde

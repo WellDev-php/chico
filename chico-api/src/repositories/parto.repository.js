@@ -41,6 +41,10 @@ class PartoRepository {
     );
   }
 
+  async findManyByFarmAndIds(farmId, ids) {
+    return Parto.find({ farm: farmId, _id: { $in: ids } });
+  }
+
   async save(doc) {
     return doc.save();
   }
