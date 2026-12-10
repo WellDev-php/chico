@@ -3,9 +3,8 @@ import jwt from "jsonwebtoken";
 import userRepository from "../repositories/user.repository.js";
 import AppError from "../utils/appError.utils.js";
 
-// IMPORTANTE: o projeto já referencia ../middlewares/authMiddleware.js em outras
-// rotas. Esta é uma implementação de referência alinhada ao auth.service (mesmo
-// payload do JWT). Reconcilie com a sua versão atual para não duplicar.
+// Valida o JWT (Bearer), carrega o usuário e injeta req.user e req.farmId.
+// O payload do token é o mesmo emitido pelo auth.service.
 export const authMiddleware = async (req, res, next) => {
   try {
     const header = req.headers.authorization || "";
@@ -37,7 +36,23 @@ export const authMiddleware = async (req, res, next) => {
   } catch (error) {
     const isJwtError =
       error.name === "JsonWebTokenError" || error.name === "TokenExpiredError";
-    const status = isJwtError ? 401 : error.statusCode || 401;
-    res.status(status).json({ success: false, message: error.message });
+
+    if (isJwtError) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Token inválido ou expirado" });
+    }
+    if (error.isOperational) {
+      return res
+        .status(error.statusCode)
+        .json({ success: false, message: error.message });
+    }
+
+    // Falha inesperada (ex.: banco fora do ar) não é problema de credencial:
+    // responde 500 sem vazar detalhes internos.
+    console.error(error);
+    res
+      .status(500)
+      .json({ success: false, message: "Erro interno do servidor" });
   }
 };
