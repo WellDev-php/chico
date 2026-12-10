@@ -11,7 +11,7 @@ export function LandingFooter() {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
           <div className="max-w-sm">
-            <span className="text-xl font-extrabold tracking-tight text-emerald-950">CHICO</span>
+            <span className="font-condensed text-2xl font-bold text-pasto-900">CHICO</span>
             <p className="mt-2 text-sm leading-relaxed text-stone-500">
               Sistema de gestão operacional para granjas de suinocultura, com rastreabilidade
               completa do ciclo produtivo.

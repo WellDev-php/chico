@@ -1,71 +1,62 @@
-import type { LucideIcon } from "lucide-react";
-import { Atom, Server, Database, Smartphone, ShieldCheck } from "lucide-react";
+const GITHUB_URL = "https://github.com/WellDev-php/chico";
 
-interface StackItem {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-}
-
-const STACK: StackItem[] = [
+const STACK = [
   {
-    icon: Atom,
-    title: "React + TypeScript",
-    description: "SPA moderna com Vite, tipagem estrita de ponta a ponta e componentes reutilizáveis."
+    camada: "App",
+    tecnologia: "React, TypeScript, Vite e Tailwind",
+    nota: "PWA instalável e APK Android pelo Capacitor, com a mesma base de código."
   },
   {
-    icon: Server,
-    title: "Node.js + Express",
-    description: "API REST stateless, autenticação JWT e regras de negócio isoladas por camada."
+    camada: "API",
+    tecnologia: "Node.js e Express",
+    nota: "Camadas routes, controllers, services e repositories, autenticação JWT e papéis (dono, gerente, operador)."
   },
   {
-    icon: Database,
-    title: "MongoDB",
-    description: "Persistência via Mongoose, com operações atômicas para concorrência em campo."
+    camada: "Banco",
+    tecnologia: "MongoDB com Mongoose",
+    nota: "Ocupação de baia e efetivo de lote alterados com operações atômicas."
   },
   {
-    icon: Smartphone,
-    title: "PWA + Capacitor Android",
-    description: "Mesmo bundle web rodando instalável no navegador e empacotado nativamente para Android."
+    camada: "Isolamento",
+    tecnologia: "Multi-tenant por granja",
+    nota: "Toda consulta é filtrada pela granja do usuário, do middleware ao repositório."
   },
   {
-    icon: ShieldCheck,
-    title: "Isolamento por FarmId",
-    description: "Multi-tenant aplicado do middleware de autenticação até a camada de repositórios."
+    camada: "Qualidade",
+    tecnologia: "Testes e CI",
+    nota: "Testes automatizados das regras de negócio rodando no GitHub Actions a cada push."
   }
 ];
 
 export function ArchitectureSection() {
   return (
-    <section id="arquitetura" className="bg-emerald-950 py-16 text-white sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full border border-emerald-800 bg-emerald-900/60 px-4 py-1.5 text-sm font-semibold text-emerald-200">
-            Arquitetura
-          </span>
-          <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Stack moderna, pensada para o campo
-          </h2>
-          <p className="mt-4 text-base text-emerald-100/80 sm:text-lg">
-            Um monorepo com API e frontend independentes, prontos para web, PWA offline e app
-            nativo Android a partir da mesma base de código.
+    <section id="arquitetura" className="bg-pasto-950 py-16 text-white sm:py-24">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 md:grid-cols-[1fr_2fr] lg:px-8">
+        <div>
+          <h2 className="font-condensed text-4xl font-bold sm:text-5xl">Por dentro do CHICO</h2>
+          <p className="mt-4 text-lg leading-relaxed text-pasto-200">
+            Projeto aberto, feito para funcionar no celular de quem está na granja.
           </p>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-6 inline-block font-semibold text-brinco underline underline-offset-4"
+          >
+            Ver o código no GitHub
+          </a>
         </div>
-
-        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {STACK.map(({ icon: Icon, title, description }) => (
-            <div
-              key={title}
-              className="rounded-2xl border border-emerald-800/60 bg-emerald-900/40 p-6"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-emerald-900">
-                <Icon size={22} />
-              </span>
-              <h3 className="mt-5 text-lg font-bold">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-emerald-100/70">{description}</p>
+        <dl className="divide-y divide-pasto-800 border-y border-pasto-800">
+          {STACK.map((s) => (
+            <div key={s.camada} className="grid gap-1 py-4 sm:grid-cols-[8rem_1fr]">
+              <dt className="text-pasto-300">{s.camada}</dt>
+              <dd>
+                <p className="font-semibold">{s.tecnologia}</p>
+                <p className="mt-0.5 text-pasto-200">{s.nota}</p>
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
       </div>
     </section>
   );

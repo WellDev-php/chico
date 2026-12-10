@@ -1,66 +1,42 @@
-import type { LucideIcon } from "lucide-react";
-import { Building2, LayoutGrid, GitBranch, Stethoscope } from "lucide-react";
-
-interface Feature {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-}
-
-const FEATURES: Feature[] = [
+// O que o CHICO controla, na língua de quem trabalha na granja.
+const RECURSOS = [
   {
-    icon: Building2,
-    title: "Gestão Multi-Tenant de Granja",
-    description:
-      "Cada granja é um tenant isolado (farmId), com dados, usuários e permissões que nunca se cruzam, mesmo compartilhando a mesma base."
+    titulo: "Baias e galpões",
+    texto:
+      "A planta de cada galpão mostra quantos animais estão em cada baia, quais estão lotadas e quais estão em limpeza ou manutenção."
   },
   {
-    icon: LayoutGrid,
-    title: "Controle de Baias e Ocupação Atômica",
-    description:
-      "Cadastro, capacidade e status operacional das baias, com alojamento e liberação via operações atômicas que eliminam condições de corrida."
+    titulo: "Lotes com brinco",
+    texto:
+      "Cada lote tem código próprio e um livro de efetivo: entradas, mortes, vendas, abates e transferências, com o saldo depois de cada uma."
   },
   {
-    icon: GitBranch,
-    title: "Ciclo de Vida dos Lotes",
-    description:
-      "Criação, movimentações, finalização e linhagem completa — origem e descendência de cada lote rastreadas de ponta a ponta."
+    titulo: "Pesagem e ganho de peso",
+    texto:
+      "Registre o peso total da balança e o CHICO calcula o peso médio e o ganho médio diário (GMD) entre uma pesagem e outra."
   },
   {
-    icon: Stethoscope,
-    title: "Registro Sanitário e Nutricional",
-    description:
-      "Pesagens, vacinações com reforços e fornecimento de ração, com histórico auditável e sem exclusão física de registros."
+    titulo: "Vacinas, ração e partos",
+    texto:
+      "Reforços de vacina aparecem no início com o prazo. Ração fornecida, sobras e leitegadas ficam registradas sem apagar o histórico."
   }
 ];
 
 export function FeaturesSection() {
   return (
-    <section id="recursos" className="bg-white py-16 sm:py-24">
+    <section id="recursos" className="bg-stone-50 py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-extrabold tracking-tight text-emerald-950 sm:text-4xl">
-            Recursos e Funcionalidades
-          </h2>
-          <p className="mt-4 text-base text-stone-600 sm:text-lg">
-            Tudo que a operação diária da granja precisa, em um só lugar.
-          </p>
-        </div>
-
-        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(({ icon: Icon, title, description }) => (
-            <div
-              key={title}
-              className="flex flex-col rounded-2xl border border-stone-200 bg-stone-50 p-6 transition hover:border-emerald-200 hover:bg-emerald-50/40"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-900 text-white">
-                <Icon size={22} />
-              </span>
-              <h3 className="mt-5 text-lg font-bold text-emerald-950">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-stone-600">{description}</p>
+        <h2 className="max-w-2xl font-condensed text-4xl font-bold text-stone-900 sm:text-5xl">
+          O dia a dia da granja, registrado no galpão
+        </h2>
+        <dl className="mt-12 grid gap-x-12 gap-y-10 sm:grid-cols-2">
+          {RECURSOS.map((r) => (
+            <div key={r.titulo} className="border-t-4 border-pasto-700 pt-4">
+              <dt className="font-condensed text-2xl font-bold text-stone-900">{r.titulo}</dt>
+              <dd className="mt-2 max-w-prose text-lg leading-relaxed text-stone-600">{r.texto}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </div>
     </section>
   );
