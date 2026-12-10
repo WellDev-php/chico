@@ -40,7 +40,7 @@ export function ArchitectureSection() {
     <section id="arquitetura" className="bg-emerald-950 py-16 text-white sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full border border-emerald-800 bg-emerald-900/60 px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-200">
+          <span className="inline-flex items-center rounded-full border border-emerald-800 bg-emerald-900/60 px-4 py-1.5 text-sm font-semibold text-emerald-200">
             Arquitetura
           </span>
           <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">

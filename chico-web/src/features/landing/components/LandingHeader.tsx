@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
+import { Brinco } from "@/shared/components/Brinco";
 
 const NAV_LINKS = [
   { href: "#recursos", label: "Recursos" },
@@ -13,7 +14,11 @@ export function LandingHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-stone-200 bg-stone-50/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <a href="#top" className="text-xl font-extrabold tracking-tight text-emerald-950">
+        <a
+          href="#top"
+          className="flex items-center gap-2 font-condensed text-2xl font-bold text-pasto-900"
+        >
+          <Brinco codigo="CH" tamanho="p" className="-my-2 scale-75" />
           CHICO
         </a>
 
@@ -34,7 +39,7 @@ export function LandingHeader() {
             to="/login"
             className="rounded-xl bg-emerald-900 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-800"
           >
-            Acessar Plataforma
+            Acessar plataforma
           </Link>
         </div>
 
@@ -66,7 +71,7 @@ export function LandingHeader() {
               onClick={() => setMenuOpen(false)}
               className="mt-2 rounded-xl bg-emerald-900 px-5 py-3 text-center text-base font-bold text-white"
             >
-              Acessar Plataforma
+              Acessar plataforma
             </Link>
           </nav>
         </div>

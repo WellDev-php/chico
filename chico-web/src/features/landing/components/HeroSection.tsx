@@ -1,52 +1,99 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Github, ShieldCheck } from "lucide-react";
+import { Github } from "lucide-react";
+import { Brinco } from "@/shared/components/Brinco";
 
 const GITHUB_URL = "https://github.com/WellDev-php/chico";
 
+// Amostra estática da planta do galpão, igual à tela de baias do app.
+const AMOSTRA = [
+  { codigo: "A-01", fase: "Maternidade", qtd: 11, cap: 12 },
+  { codigo: "A-02", fase: "Maternidade", qtd: 12, cap: 12 },
+  { codigo: "A-03", fase: "Creche", qtd: 26, cap: 30 },
+  { codigo: "A-04", fase: "Creche", qtd: 0, cap: 30 },
+  { codigo: "A-05", fase: "Terminação", qtd: 20, cap: 20 },
+  { codigo: "A-06", fase: "Terminação", qtd: 17, cap: 20 }
+];
+
 export function HeroSection() {
   return (
-    <section id="top" className="relative overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-emerald-100 via-stone-50 to-stone-50"
-      />
-
-      <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pb-16 pt-14 text-center sm:px-6 sm:pb-24 sm:pt-20 lg:px-8">
-        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-800">
-          <ShieldCheck size={14} />
-          Multi-Tenant &middot; Open Source
-        </span>
-
-        <h1 className="mt-6 max-w-3xl text-4xl font-extrabold leading-tight tracking-tight text-emerald-950 sm:text-5xl lg:text-6xl">
-          Gestão e rastreabilidade completa para a sua suinocultura
-        </h1>
-
-        <p className="mt-6 max-w-2xl text-base leading-relaxed text-stone-600 sm:text-lg">
-          O CHICO centraliza o controle de baias, lotes, pesagens, vacinações e ração da sua
-          granja em um único sistema — do alojamento ao abate, com histórico auditável e
-          isolamento total de dados por propriedade.
-        </p>
-
-        <div className="mt-10 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4">
-          <Link
-            to="/login"
-            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-900 px-7 py-4 text-base font-bold text-white transition hover:bg-emerald-800 active:scale-98"
-          >
-            Testar Demonstração
-            <ArrowRight size={18} />
-          </Link>
-
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-7 py-4 text-base font-bold text-stone-800 transition hover:border-stone-400 active:scale-98"
-          >
-            <Github size={18} />
-            Ver Código no GitHub
-          </a>
+    <section id="top" className="bg-pasto-900 text-white">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 sm:px-6 md:grid-cols-[1.1fr_1fr] lg:px-8 lg:pt-20">
+        <div>
+          <Brinco codigo="CHICO" tamanho="g" />
+          <h1 className="mt-6 max-w-xl font-condensed text-5xl font-bold leading-[1.02] sm:text-6xl">
+            Cada lote da granja, do alojamento ao abate.
+          </h1>
+          <p className="mt-5 max-w-lg text-lg leading-relaxed text-pasto-100">
+            Baias, lotes, pesagens, vacinas e ração no celular de quem está no galpão. Cada
+            movimentação fica registrada, e os dados de uma granja nunca se misturam com os de
+            outra.
+          </p>
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <Link
+              to="/login"
+              className="rounded-xl bg-brinco px-7 py-4 text-center text-lg font-semibold text-stone-900 transition hover:bg-[#f7d34f]"
+            >
+              Testar demonstração
+            </Link>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-center gap-2 rounded-xl border border-pasto-400 px-7 py-4 text-lg font-semibold text-white transition hover:bg-pasto-800"
+            >
+              <Github size={20} />
+              Ver código no GitHub
+            </a>
+          </div>
         </div>
+
+        <figure className="rounded-xl bg-stone-50 p-5 text-stone-900 shadow-2xl">
+          <figcaption className="mb-3 flex items-baseline justify-between">
+            <span className="font-condensed text-2xl font-bold">Galpão A</span>
+            <span className="text-sm text-stone-500">86 de 124 vagas ocupadas</span>
+          </figcaption>
+          <div className="rounded-lg border-2 border-stone-400 bg-stone-100 p-1.5">
+            <div className="grid grid-cols-3 gap-1.5">
+              {AMOSTRA.slice(0, 3).map((b) => (
+                <BaiaAmostra key={b.codigo} {...b} />
+              ))}
+            </div>
+            <p className="py-1.5 text-center text-xs text-stone-500">corredor</p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {AMOSTRA.slice(3).map((b) => (
+                <BaiaAmostra key={b.codigo} {...b} />
+              ))}
+            </div>
+          </div>
+        </figure>
       </div>
     </section>
+  );
+}
+
+function BaiaAmostra({ codigo, fase, qtd, cap }: (typeof AMOSTRA)[number]) {
+  const vazia = qtd === 0;
+  const lotada = qtd >= cap;
+  const borda = vazia
+    ? "border-dashed border-stone-300 text-stone-400"
+    : lotada
+      ? "border-brinco-escuro"
+      : "border-pasto-300";
+  return (
+    <div className={`relative overflow-hidden rounded-md border-2 bg-white p-2.5 ${borda}`}>
+      <p className="font-condensed text-lg font-bold leading-none">{codigo}</p>
+      <p className="mt-0.5 text-xs">{fase}</p>
+      <p className="mt-1 font-condensed text-xl font-bold leading-none">
+        {qtd}
+        <span className="text-sm text-stone-400">/{cap}</span>
+      </p>
+      {!vazia && (
+        <span
+          aria-hidden
+          className={`absolute inset-x-0 bottom-0 ${lotada ? "bg-brinco" : "bg-pasto-200"}`}
+          style={{ height: `${(qtd / cap) * 14}px` }}
+        />
+      )}
+    </div>
   );
 }
