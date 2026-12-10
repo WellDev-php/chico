@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { useLotes } from "../hooks/useLotes";
 import { Spinner } from "@/shared/components/Spinner";
@@ -34,7 +35,10 @@ export function LotesPage() {
       <ul className="divide-y divide-stone-200 border-y border-stone-200 bg-white">
         {lotes.map((l) => (
           <li key={l._id}>
-            <button className="flex w-full items-center gap-3.5 px-4 py-3 text-left active:bg-stone-100">
+            <Link
+              to={`/app/lotes/${l._id}`}
+              className="flex w-full items-center gap-3.5 px-4 py-3 text-left active:bg-stone-100"
+            >
               <Brinco codigo={l.codigo} />
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-stone-600">
@@ -56,7 +60,7 @@ export function LotesPage() {
                 </p>
               )}
               <ChevronRight size={18} className="shrink-0 text-stone-300" />
-            </button>
+            </Link>
           </li>
         ))}
       </ul>
