@@ -225,6 +225,7 @@ function FormVacina({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
   const [nome, setNome] = useState("");
   const [via, setVia] = useState<ViaAplicacao>("intramuscular");
   const [reforcoDias, setReforcoDias] = useState("");
+  const [carencia, setCarencia] = useState("");
   const [erro, setErro] = useState<string | null>(null);
 
   async function enviar(e: FormEvent) {
@@ -238,7 +239,8 @@ function FormVacina({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
         loteId,
         viaAplicacao: via,
         vacina: { nome: nome.trim() },
-        reforco: dias > 0 ? { necessario: true, intervaloDias: dias } : undefined
+        reforco: dias > 0 ? { necessario: true, intervaloDias: dias } : undefined,
+        carenciaDias: carencia ? Number(carencia) : undefined
       });
       onDone();
     } catch (err) {
@@ -249,7 +251,7 @@ function FormVacina({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
   return (
     <form onSubmit={enviar} className="space-y-4">
       <SelectLote lotes={lotes} valor={loteId} onChange={setLoteId} />
-      <Campo rotulo="Vacina">
+      <Campo rotulo="Vacina ou medicamento">
         <input
           required
           value={nome}
@@ -271,20 +273,33 @@ function FormVacina({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
           ))}
         </select>
       </Campo>
-      <Campo
-        rotulo="Reforço em quantos dias?"
-        dica="Deixe em branco se esta vacina não tem reforço."
-      >
-        <input
-          type="number"
-          min={1}
-          step={1}
-          inputMode="numeric"
-          value={reforcoDias}
-          onChange={(e) => setReforcoDias(e.target.value)}
-          className={campoCls}
-        />
-      </Campo>
+      <div className="grid grid-cols-2 gap-3">
+        <Campo rotulo="Reforço em (dias)">
+          <input
+            type="number"
+            min={1}
+            step={1}
+            inputMode="numeric"
+            value={reforcoDias}
+            onChange={(e) => setReforcoDias(e.target.value)}
+            className={campoCls}
+          />
+        </Campo>
+        <Campo rotulo="Carência (dias)">
+          <input
+            type="number"
+            min={0}
+            step={1}
+            inputMode="numeric"
+            value={carencia}
+            onChange={(e) => setCarencia(e.target.value)}
+            className={campoCls}
+          />
+        </Campo>
+      </div>
+      <p className="-mt-2 text-sm text-stone-500">
+        Deixe em branco o que não se aplica. Na carência, venda e abate do lote ficam bloqueados.
+      </p>
       <MensagemErro texto={erro} />
       <BotaoPrimario carregando={registrar.isPending} textoCarregando="Registrando…">
         Registrar vacina

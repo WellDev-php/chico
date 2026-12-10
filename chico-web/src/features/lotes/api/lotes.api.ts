@@ -1,17 +1,20 @@
 import { api } from "@/shared/lib/apiClient";
-import type { Lote, Movimentacao, NovoLoteInput } from "@/types/api";
+import type {
+  IndicadoresLote,
+  Lote,
+  MortalidadeGranja,
+  Movimentacao,
+  NovoLoteInput
+} from "@/types/api";
+import type { CausaMorte } from "@/shared/lib/rotulos";
 
 export type AcaoMovimentacao = "morte" | "venda" | "abate" | "entrada" | "transferencia";
 
 export interface MovimentacaoInput {
   quantidade: number;
+  causa?: CausaMorte;
   motivo?: string;
   loteDestinoId?: string;
-}
-
-export interface HistoricoPesagens {
-  historico: { _id: string; data: string; pesoMedio: number }[];
-  evolucao: { dias: number; gmdKg: number | null }[];
 }
 
 export const lotesApi = {
@@ -21,6 +24,8 @@ export const lotesApi = {
   movimentacoes: (id: string) => api.get<Movimentacao[]>(`/lotes/${id}/movimentacoes`),
   movimentar: (id: string, acao: AcaoMovimentacao, input: MovimentacaoInput) =>
     api.post<unknown>(`/lotes/${id}/movimentacoes/${acao}`, input),
-  pesagens: (id: string) => api.get<HistoricoPesagens>(`/pesagens/lote/${id}/historico`),
-  linhagem: (id: string) => api.get<unknown>(`/lotes/${id}/linhagem`)
+  linhagem: (id: string) => api.get<unknown>(`/lotes/${id}/linhagem`),
+  indicadores: (id: string) => api.get<IndicadoresLote>(`/lotes/${id}/indicadores`),
+  mortalidade: (dias = 30) =>
+    api.get<MortalidadeGranja>(`/lotes/indicadores/mortalidade?dias=${dias}`)
 };

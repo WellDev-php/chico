@@ -35,3 +35,24 @@ export const COR_FASE: Record<FaseProdutiva, string> = {
   gestacao: "#9a7bb0",
   reproducao: "#a9845f"
 };
+
+export type CausaMorte =
+  | "respiratoria"
+  | "diarreia"
+  | "esmagamento"
+  | "refugo"
+  | "morte_subita"
+  | "prolapso"
+  | "mordedura"
+  | "outra";
+
+export const ROTULO_CAUSA_MORTE: Record<CausaMorte, string> = {
+  respiratoria: "Respiratória",
+  diarreia: "Diarreia",
+  esmagamento: "Esmagamento",
+  refugo: "Refugo / baixo peso",
+  morte_subita: "Morte súbita",
+  prolapso: "Prolapso",
+  mordedura: "Mordedura / caudofagia",
+  outra: "Outra"
+};

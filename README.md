@@ -101,7 +101,9 @@ Essa estratégia elimina a duplicação de lógica entre plataformas: uma única
 - **Livro-razão de efetivo**: toda mudança de quantidade (morte, venda, abate, entrada, ajuste, transferência) é um lançamento com delta e saldo resultante, aplicado de forma atômica e sem permitir efetivo negativo.
 - Transferência entre lotes da mesma granja com estorno automático se o destino falhar.
 - Rastreamento de linhagem (lotes de origem/descendentes).
-- **Detalhe do lote** no app: efetivo, peso médio, GMD e histórico de movimentações com o saldo após cada lançamento.
+- **Detalhe do lote** no app: efetivo, peso médio, GMD, mortalidade, conversão alimentar e histórico de movimentações com o saldo após cada lançamento.
+- **Causa de morte padronizada** (respiratória, diarreia, esmagamento, refugo…) para acompanhar a mortalidade por causa no lote e na granja.
+- **Carência de medicamentos**: com a carência informada na aplicação, venda e abate do lote ficam bloqueados até a data de liberação.
 
 ### 🩺 Registro de Manejo (Pesagens, Vacinas e Ração)
 - **Pesagens**: registro individual/por lote, histórico por animal e por lote.

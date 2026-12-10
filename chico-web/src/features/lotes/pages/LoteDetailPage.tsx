@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ShieldAlert } from "lucide-react";
 import {
+  useIndicadoresLote,
   useLote,
   useLotes,
   useMovimentacoes,
-  useMovimentar,
-  usePesagensDoLote
+  useMovimentar
 } from "../hooks/useLotes";
 import type { AcaoMovimentacao } from "../api/lotes.api";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -15,8 +15,8 @@ import { Spinner } from "@/shared/components/Spinner";
 import { ErrorState } from "@/shared/components/ErrorState";
 import { BotaoPrimario, Campo, MensagemErro, Sheet, campoCls } from "@/shared/components/Sheet";
 import { ApiError } from "@/shared/lib/apiClient";
-import { COR_FASE, ROTULO_FASE } from "@/shared/lib/rotulos";
-import type { TipoMovimentacao } from "@/types/api";
+import { COR_FASE, ROTULO_CAUSA_MORTE, ROTULO_FASE, type CausaMorte } from "@/shared/lib/rotulos";
+import type { Movimentacao, TipoMovimentacao } from "@/types/api";
 
 const ROTULO_MOV: Record<TipoMovimentacao, string> = {
   entrada_inicial: "Alojamento do lote",
@@ -30,12 +30,9 @@ const ROTULO_MOV: Record<TipoMovimentacao, string> = {
   transferencia_saida: "Transferidos para outro lote"
 };
 
-const ACOES: {
-  acao: AcaoMovimentacao;
-  rotulo: string;
-  titulo: string;
-  papeis: ("owner" | "manager" | "worker")[];
-}[] = [
+type Papel = "owner" | "manager" | "worker";
+
+const ACOES: { acao: AcaoMovimentacao; rotulo: string; titulo: string; papeis: Papel[] }[] = [
   {
     acao: "morte",
     rotulo: "Morte",
@@ -61,11 +58,21 @@ const ACOES: {
 const dataCurta = (s: string) =>
   new Date(s).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
 
+const numero = (n: number, casas = 1) =>
+  n.toLocaleString("pt-BR", { maximumFractionDigits: casas });
+
+function detalheDaMovimentacao(m: Movimentacao) {
+  const partes = [dataCurta(m.data ?? m.createdAt)];
+  if (m.tipo === "morte" && m.causaMorte) partes.push(ROTULO_CAUSA_MORTE[m.causaMorte]);
+  if (m.motivo && m.motivo !== "Criação do lote") partes.push(m.motivo);
+  return partes.join(" — ");
+}
+
 export function LoteDetailPage() {
   const { id = "" } = useParams();
   const lote = useLote(id);
   const movs = useMovimentacoes(id);
-  const pesagens = usePesagensDoLote(id);
+  const indicadores = useIndicadoresLote(id);
   const { hasRole } = useAuth();
   const [acaoAberta, setAcaoAberta] = useState<(typeof ACOES)[number] | null>(null);
 
@@ -73,9 +80,12 @@ export function LoteDetailPage() {
   if (lote.isError) return <ErrorState error={lote.error} retry={lote.refetch} />;
 
   const l = lote.data;
-  const ultimaEvolucao = pesagens.data?.evolucao.at(-1);
+  const ind = indicadores.data;
+  const carencia = ind?.carencia ?? null;
   const ativo = l.status === "ativo";
   const acoes = ACOES.filter((a) => hasRole(...a.papeis));
+  const bloqueadaPorCarencia = (a: AcaoMovimentacao) =>
+    Boolean(carencia) && (a === "venda" || a === "abate");
   // Mais recente primeiro na tela; a API devolve em ordem cronológica.
   const historico = [...(movs.data ?? [])].reverse();
 
@@ -107,52 +117,98 @@ export function LoteDetailPage() {
           <h2 className="mt-0.5 font-condensed text-2xl font-bold leading-tight text-stone-900">
             {l.nome}
           </h2>
-          {l.dataEntrada && (
-            <p className="text-sm text-stone-500">
-              Alojado em {new Date(l.dataEntrada).toLocaleDateString("pt-BR")}
-            </p>
-          )}
+          {ind && <p className="text-sm text-stone-500">{ind.diasDeAlojamento} dias alojado</p>}
         </div>
       </div>
 
-      <dl className="grid grid-cols-3 divide-x divide-stone-200 border-y border-stone-200 bg-white">
+      {carencia && (
+        <p
+          role="status"
+          className="flex items-start gap-2.5 border-t border-celeiro/20 bg-celeiro-claro px-4 py-3 text-celeiro"
+        >
+          <ShieldAlert size={20} className="mt-0.5 shrink-0" />
+          <span>
+            <strong className="font-semibold">
+              Em carência até {new Date(carencia.ate).toLocaleDateString("pt-BR")}
+            </strong>
+            {carencia.produto ? ` (${carencia.produto})` : ""}. Venda e abate bloqueados.
+          </span>
+        </p>
+      )}
+
+      <dl className="grid grid-cols-3 border-y border-stone-200 bg-white [&>div:nth-child(-n+3)]:border-b [&>div:not(:nth-child(3n))]:border-r [&>div]:border-stone-200">
         <Indicador rotulo="Animais" valor={String(l.quantidadeAtual ?? "—")} />
         <Indicador
           rotulo="Peso médio"
-          valor={
-            l.pesoMedioAtual
-              ? `${l.pesoMedioAtual.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} kg`
-              : "—"
-          }
+          valor={l.pesoMedioAtual ? `${numero(l.pesoMedioAtual)} kg` : "—"}
         />
         <Indicador
           rotulo="GMD"
-          valor={
-            ultimaEvolucao?.gmdKg != null
-              ? `${ultimaEvolucao.gmdKg.toLocaleString("pt-BR")} kg`
-              : "—"
-          }
+          valor={ind?.gmdKg != null ? `${numero(ind.gmdKg, 3)} kg` : "—"}
           dica="Ganho médio diário entre as duas últimas pesagens"
         />
+        <Indicador
+          rotulo="Mortalidade"
+          valor={ind?.mortalidadePct != null ? `${numero(ind.mortalidadePct)}%` : "—"}
+          dica={ind ? `${ind.mortes} de ${ind.animaisAlojados} animais alojados` : undefined}
+          alerta={(ind?.mortalidadePct ?? 0) >= 5}
+        />
+        <Indicador
+          rotulo="Conversão"
+          valor={ind?.conversaoAlimentar != null ? numero(ind.conversaoAlimentar, 2) : "—"}
+          dica="kg de ração para cada kg ganho pelo lote"
+        />
+        <Indicador
+          rotulo="Ração"
+          valor={ind ? `${numero(ind.racaoFornecidaKg, 0)} kg` : "—"}
+          dica="Total fornecido ao lote"
+        />
       </dl>
+
+      {ind && ind.mortes > 0 && (
+        <section className="px-4 pt-5">
+          <h3 className="mb-2 font-semibold text-stone-800">Mortes por causa</h3>
+          <ul className="space-y-1.5">
+            {(Object.entries(ind.mortesPorCausa) as [CausaMorte, number][])
+              .sort((a, b) => b[1] - a[1])
+              .map(([causa, n]) => (
+                <li key={causa} className="flex items-center gap-3">
+                  <span className="w-40 shrink-0 text-stone-700">{ROTULO_CAUSA_MORTE[causa]}</span>
+                  <span className="h-2.5 flex-1 overflow-hidden rounded-sm bg-stone-200">
+                    <span
+                      className="block h-full bg-celeiro"
+                      style={{ width: `${(n / ind.mortes) * 100}%` }}
+                    />
+                  </span>
+                  <span className="w-6 text-right font-semibold tabular-nums">{n}</span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
 
       {ativo && acoes.length > 0 && (
         <section className="px-4 pt-5">
           <h3 className="mb-2 font-semibold text-stone-800">Movimentar efetivo</h3>
           <div className="flex flex-wrap gap-2">
-            {acoes.map((a) => (
-              <button
-                key={a.acao}
-                onClick={() => setAcaoAberta(a)}
-                className={`rounded-lg border-2 px-4 py-2.5 font-semibold active:scale-95 ${
-                  a.acao === "morte"
-                    ? "border-celeiro/40 bg-celeiro-claro text-celeiro"
-                    : "border-stone-300 bg-white text-stone-800"
-                }`}
-              >
-                {a.rotulo}
-              </button>
-            ))}
+            {acoes.map((a) => {
+              const bloqueada = bloqueadaPorCarencia(a.acao);
+              return (
+                <button
+                  key={a.acao}
+                  disabled={bloqueada}
+                  title={bloqueada ? "Bloqueado pela carência" : undefined}
+                  onClick={() => setAcaoAberta(a)}
+                  className={`rounded-lg border-2 px-4 py-2.5 font-semibold active:scale-95 disabled:cursor-not-allowed disabled:border-dashed disabled:text-stone-400 ${
+                    a.acao === "morte"
+                      ? "border-celeiro/40 bg-celeiro-claro text-celeiro"
+                      : "border-stone-300 bg-white text-stone-800"
+                  }`}
+                >
+                  {a.rotulo}
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
@@ -176,10 +232,7 @@ export function LoteDetailPage() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-stone-900">{ROTULO_MOV[m.tipo]}</p>
-                  <p className="truncate text-sm text-stone-500">
-                    {dataCurta(m.data ?? m.createdAt)}
-                    {m.motivo ? ` — ${m.motivo}` : ""}
-                  </p>
+                  <p className="truncate text-sm text-stone-500">{detalheDaMovimentacao(m)}</p>
                 </div>
                 <p className="text-right text-sm text-stone-500">
                   <span className="block font-condensed text-lg font-bold text-stone-800">
@@ -206,11 +259,27 @@ export function LoteDetailPage() {
   );
 }
 
-function Indicador({ rotulo, valor, dica }: { rotulo: string; valor: string; dica?: string }) {
+function Indicador({
+  rotulo,
+  valor,
+  dica,
+  alerta = false
+}: {
+  rotulo: string;
+  valor: string;
+  dica?: string;
+  alerta?: boolean;
+}) {
   return (
     <div className="px-3 py-3 text-center" title={dica}>
       <dt className="text-sm text-stone-500">{rotulo}</dt>
-      <dd className="font-condensed text-2xl font-bold tabular-nums text-stone-900">{valor}</dd>
+      <dd
+        className={`font-condensed text-2xl font-bold tabular-nums ${
+          alerta ? "text-celeiro" : "text-stone-900"
+        }`}
+      >
+        {valor}
+      </dd>
     </div>
   );
 }
@@ -231,12 +300,13 @@ function FormMovimentacao({
   const movimentar = useMovimentar(loteId);
   const { data: lotes } = useLotes();
   const [quantidade, setQuantidade] = useState("");
+  const [causa, setCausa] = useState<CausaMorte | "">("");
   const [motivo, setMotivo] = useState("");
   const [destino, setDestino] = useState("");
   const [erro, setErro] = useState<string | null>(null);
 
   const saida = acao !== "entrada";
-  const motivoObrigatorio = acao === "morte";
+  const ehMorte = acao === "morte";
   const destinos = lotes?.filter((l) => l.status === "ativo" && l._id !== loteId) ?? [];
 
   async function enviar(e: FormEvent) {
@@ -247,6 +317,7 @@ function FormMovimentacao({
         acao,
         input: {
           quantidade: Number(quantidade),
+          causa: ehMorte && causa ? causa : undefined,
           motivo: motivo.trim() || undefined,
           loteDestinoId: acao === "transferencia" ? destino : undefined
         }
@@ -297,12 +368,38 @@ function FormMovimentacao({
             className={campoCls}
           />
         </Campo>
-        <Campo rotulo={motivoObrigatorio ? "Causa da morte" : "Observação (opcional)"}>
+        {ehMorte && (
+          <Campo rotulo="Causa da morte">
+            <select
+              required
+              value={causa}
+              onChange={(e) => setCausa(e.target.value as CausaMorte)}
+              className={campoCls}
+            >
+              <option value="" disabled>
+                Selecione
+              </option>
+              {(Object.keys(ROTULO_CAUSA_MORTE) as CausaMorte[]).map((c) => (
+                <option key={c} value={c}>
+                  {ROTULO_CAUSA_MORTE[c]}
+                </option>
+              ))}
+            </select>
+          </Campo>
+        )}
+        <Campo
+          rotulo={
+            ehMorte
+              ? causa === "outra"
+                ? "Descreva a causa"
+                : "Detalhe (opcional)"
+              : "Observação (opcional)"
+          }
+        >
           <input
-            required={motivoObrigatorio}
+            required={ehMorte && causa === "outra"}
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            placeholder={motivoObrigatorio ? "Ex.: pneumonia, esmagamento" : undefined}
             className={campoCls}
           />
         </Campo>

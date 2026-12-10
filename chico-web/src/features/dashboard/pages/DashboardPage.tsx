@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
 import { Syringe } from "lucide-react";
 import { useBaias } from "@/features/baias/hooks/useBaias";
-import { useLotes } from "@/features/lotes/hooks/useLotes";
+import { useLotes, useMortalidadeGranja } from "@/features/lotes/hooks/useLotes";
 import { useReforcosPendentes } from "@/features/vacinacoes/hooks/useReforcosPendentes";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Spinner } from "@/shared/components/Spinner";
 import { Brinco } from "@/shared/components/Brinco";
-import { COR_FASE, ROTULO_FASE } from "@/shared/lib/rotulos";
-import type { FaseProdutiva, Lote, Vacinacao } from "@/types/api";
+import { COR_FASE, ROTULO_CAUSA_MORTE, ROTULO_FASE } from "@/shared/lib/rotulos";
+import type { FaseProdutiva, Lote, MortalidadeGranja, Vacinacao } from "@/types/api";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -30,6 +30,7 @@ export function DashboardPage() {
   const baias = useBaias();
   const lotes = useLotes();
   const reforcos = useReforcosPendentes();
+  const mortalidade = useMortalidadeGranja(30);
 
   if (baias.isPending || lotes.isPending) return <Spinner />;
 
@@ -91,6 +92,8 @@ export function DashboardPage() {
       )}
 
       <Rebanho lotes={ativos} />
+
+      {mortalidade.data && <Mortalidade dados={mortalidade.data} />}
 
       <section>
         <div className="mb-2 flex items-baseline justify-between">
@@ -161,6 +164,45 @@ function Rebanho({ lotes }: { lotes: Lote[] }) {
             ))}
           </ul>
         </>
+      )}
+    </section>
+  );
+}
+
+function Mortalidade({ dados }: { dados: MortalidadeGranja }) {
+  const maior = Math.max(1, ...dados.porCausa.map((c) => c.quantidade));
+  return (
+    <section>
+      <h3 className="mb-2 font-semibold text-stone-800">
+        Mortalidade nos últimos {dados.dias} dias
+      </h3>
+      <p className="font-condensed text-4xl font-bold tabular-nums text-stone-900">
+        {dados.mortalidadePct != null
+          ? `${dados.mortalidadePct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`
+          : "0%"}
+        <span className="ml-2 font-sans text-base font-normal text-stone-500">
+          {dados.mortes} {dados.mortes === 1 ? "morte" : "mortes"}
+        </span>
+      </p>
+      {dados.porCausa.length > 0 ? (
+        <ul className="mt-3 space-y-1.5 text-sm">
+          {dados.porCausa.map((c) => (
+            <li key={c.causa} className="flex items-center gap-3">
+              <span className="w-40 shrink-0 text-stone-600">{ROTULO_CAUSA_MORTE[c.causa]}</span>
+              <span className="h-2.5 flex-1 overflow-hidden rounded-sm bg-stone-200">
+                <span
+                  className="block h-full bg-celeiro"
+                  style={{ width: `${(c.quantidade / maior) * 100}%` }}
+                />
+              </span>
+              <span className="w-6 text-right font-semibold tabular-nums text-stone-900">
+                {c.quantidade}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-sm text-stone-500">Nenhuma morte registrada no período.</p>
       )}
     </section>
   );

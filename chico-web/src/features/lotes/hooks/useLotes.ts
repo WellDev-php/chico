@@ -36,13 +36,6 @@ export function useMovimentacoes(id: string) {
   });
 }
 
-export function usePesagensDoLote(id: string) {
-  return useQuery({
-    queryKey: ["pesagens", "lote", id],
-    queryFn: () => lotesApi.pesagens(id)
-  });
-}
-
 export function useMovimentar(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -52,5 +45,19 @@ export function useMovimentar(id: string) {
       // Transferência mexe em dois lotes: recarrega a lista inteira.
       queryClient.invalidateQueries({ queryKey: lotesKeys.all });
     }
+  });
+}
+
+export function useIndicadoresLote(id: string) {
+  return useQuery({
+    queryKey: [...lotesKeys.detail(id), "indicadores"],
+    queryFn: () => lotesApi.indicadores(id)
+  });
+}
+
+export function useMortalidadeGranja(dias = 30) {
+  return useQuery({
+    queryKey: ["lotes", "mortalidade", dias],
+    queryFn: () => lotesApi.mortalidade(dias)
   });
 }

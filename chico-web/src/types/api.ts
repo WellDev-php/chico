@@ -162,6 +162,7 @@ export interface NovaVacinacaoInput {
   viaAplicacao: ViaAplicacao;
   vacina: { nome: string };
   reforco?: { necessario: boolean; intervaloDias?: number };
+  carenciaDias?: number;
 }
 
 // ---- Ração e fornecimento ----
@@ -226,6 +227,27 @@ export interface Movimentacao {
   quantidade: number;
   quantidadeResultante: number;
   motivo: string;
+  causaMorte?: import("@/shared/lib/rotulos").CausaMorte | null;
   data: string;
   createdAt: string;
+}
+
+export interface IndicadoresLote {
+  diasDeAlojamento: number;
+  animaisAlojados: number;
+  mortes: number;
+  mortalidadePct: number | null;
+  mortesPorCausa: Partial<Record<import("@/shared/lib/rotulos").CausaMorte, number>>;
+  gmdKg: number | null;
+  racaoFornecidaKg: number;
+  ganhoDePesoKg: number | null;
+  conversaoAlimentar: number | null;
+  carencia: { ate: string; produto: string | null } | null;
+}
+
+export interface MortalidadeGranja {
+  dias: number;
+  mortes: number;
+  mortalidadePct: number | null;
+  porCausa: { causa: import("@/shared/lib/rotulos").CausaMorte; quantidade: number }[];
 }
