@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "@/shared/lib/apiClient";
-import { Brinco } from "@/shared/components/Brinco";
+import { CabecalhoGranja } from "@/shared/components/CabecalhoGranja";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -32,24 +32,10 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-105 flex-col bg-stone-50">
-      <div className="bg-pasto-900 px-6 pb-8 pt-14 text-white">
-        <Brinco codigo="CHICO" tamanho="g" />
-        <h1 className="mt-5 font-condensed text-4xl font-bold">Entrar na granja</h1>
-        <p className="mt-1 text-pasto-200">Baias, lotes e manejo, direto do galpão.</p>
-      </div>
-      {/* Cerca: separa o "pasto" do formulário */}
-      <svg
-        viewBox="0 0 420 18"
-        preserveAspectRatio="none"
-        className="h-4 w-full bg-pasto-900"
-        aria-hidden
-      >
-        <rect width="420" height="18" fill="var(--color-stone-50)" />
-        <line x1="0" y1="6" x2="420" y2="6" stroke="var(--color-stone-300)" strokeWidth="2" />
-        {Array.from({ length: 11 }, (_, i) => (
-          <rect key={i} x={i * 42 + 14} y="0" width="6" height="18" fill="var(--color-stone-400)" />
-        ))}
-      </svg>
+      <CabecalhoGranja
+        titulo="Entrar na granja"
+        subtitulo="Baias, lotes e manejo, direto do galpão."
+      />
 
       <div className="flex-1 px-6 pt-6">
         <form onSubmit={handleSubmit} className="space-y-4">
