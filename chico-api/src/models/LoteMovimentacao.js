@@ -17,6 +17,19 @@ export const TIPOS_MOVIMENTACAO = [
   "ajuste", // acerto manual auditado
 ];
 
+// Causas de morte mais comuns na suinocultura. Lista fechada para virar
+// indicador (mortalidade por causa); detalhes vão em "motivo".
+export const CAUSAS_MORTE = [
+  "respiratoria", // pneumonia, pleuropneumonia
+  "diarreia", // colibacilose, enterites
+  "esmagamento", // maternidade
+  "refugo", // baixo peso, inviável
+  "morte_subita",
+  "prolapso",
+  "mordedura", // caudofagia, brigas
+  "outra",
+];
+
 // Livro-razão append-only. Cada linha registra uma mudança de efetivo e a
 // quantidade RESULTANTE no momento — permite reconstruir o histórico e auditar.
 const movimentacaoSchema = new Schema(
@@ -43,6 +56,8 @@ const movimentacaoSchema = new Schema(
 
     pesoMedioMomento: { type: Number, min: 0, default: null },
     motivo: { type: String, trim: true, default: "" },
+    // Só em lançamentos do tipo "morte"
+    causaMorte: { type: String, enum: [...CAUSAS_MORTE, null], default: null },
 
     // Ponte genérica para o registro de origem em outros módulos
     // (ex.: { tipo: "venda", id: <ObjectId da venda> }). Preenchido no futuro.
@@ -59,5 +74,7 @@ const movimentacaoSchema = new Schema(
 
 // Consulta típica: histórico de um lote em ordem cronológica
 movimentacaoSchema.index({ farm: 1, lote: 1, data: 1 });
+// Indicador de mortalidade da granja por período
+movimentacaoSchema.index({ farm: 1, tipo: 1, data: 1 });
 
 export default mongoose.model("LoteMovimentacao", movimentacaoSchema);

@@ -99,9 +99,11 @@ test("vacinação por lote assume o efetivo do lote e agenda o reforço", async 
         vacina: { nome: "Circovírus" },
         dose: 2,
         unidadeDose: "ml",
-        reforco: { necessario: true, intervaloDias: 21 }
+        reforco: { necessario: true, intervaloDias: 21 },
+        carenciaDias: 7
       });
       assert.equal(vac.quantidadeAnimais, 40);
+      assert.equal(vac.liberadoParaAbateEm.toISOString(), "2026-12-08T12:00:00.000Z");
       assert.equal(vac.doseTotal, 80);
       assert.equal(vac.reforco.situacao, "pendente");
       assert.equal(vac.reforco.dataPrevista.toISOString(), "2026-12-22T12:00:00.000Z");

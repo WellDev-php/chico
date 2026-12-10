@@ -100,6 +100,7 @@ describe("fluxo completo da granja (MongoDB)", { skip: !URI && "defina MONGO_URI
   test("movimentações de efetivo e livro-razão", async () => {
     const morte = await api("post", `/lotes/${ids.loteA}/movimentacoes/morte`).send({
       quantidade: 1,
+      causa: "respiratoria",
       motivo: "Pneumonia"
     });
     assert.equal(morte.status, 200, JSON.stringify(morte.body));
@@ -151,9 +152,14 @@ describe("fluxo completo da granja (MongoDB)", { skip: !URI && "defina MONGO_URI
       loteId: ids.loteA,
       viaAplicacao: "intramuscular",
       vacina: { nome: "Circovírus (PCV2)" },
-      reforco: { necessario: true, intervaloDias: 21 }
+      reforco: { necessario: true, intervaloDias: 21 },
+      carenciaDias: 10
     });
     assert.equal(vacina.status, 201, JSON.stringify(vacina.body));
+
+    const venda = await api("post", `/lotes/${ids.loteA}/movimentacoes/venda`).send({ quantidade: 1 });
+    assert.equal(venda.status, 409);
+    assert.match(venda.body.message, /carência/);
 
     const pendentes = await api("get", "/vacinas/reforcos-pendentes");
     assert.equal(pendentes.body.data.length, 1);
@@ -171,6 +177,20 @@ describe("fluxo completo da granja (MongoDB)", { skip: !URI && "defina MONGO_URI
     });
     assert.equal(forn.status, 201, JSON.stringify(forn.body));
     assert.equal(forn.body.data.custoEstimado, 300);
+  });
+
+  test("indicadores do lote e da granja", async () => {
+    const ind = await api("get", `/lotes/${ids.loteA}/indicadores`);
+    assert.equal(ind.status, 200, JSON.stringify(ind.body));
+    assert.equal(ind.body.data.mortes, 1);
+    assert.deepEqual(ind.body.data.mortesPorCausa, { respiratoria: 1 });
+    assert.equal(ind.body.data.racaoFornecidaKg, 120);
+    assert.ok(ind.body.data.carencia);
+
+    const granja = await api("get", "/lotes/indicadores/mortalidade?dias=30");
+    assert.equal(granja.status, 200, JSON.stringify(granja.body));
+    assert.equal(granja.body.data.mortes, 1);
+    assert.equal(granja.body.data.porCausa[0].causa, "respiratoria");
   });
 
   test("outra granja não enxerga nem altera os dados", async () => {

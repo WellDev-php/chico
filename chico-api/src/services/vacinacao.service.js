@@ -115,6 +115,16 @@ class VacinacaoService {
       reforcoFinal.situacao = "pendente";
     }
 
+    let carenciaDias = null;
+    let liberadoParaAbateEm = null;
+    if (payload.carenciaDias != null && payload.carenciaDias !== "") {
+      carenciaDias = Number(payload.carenciaDias);
+      if (!Number.isInteger(carenciaDias) || carenciaDias < 0) {
+        throw new AppError("A carência deve ser um número inteiro de dias", 400);
+      }
+      liberadoParaAbateEm = new Date(dataAplicacao.getTime() + carenciaDias * DIA_MS);
+    }
+
     const doseTotal = dose != null ? arredondar(Number(dose) * quantidade) : null;
 
     return vacinacaoRepository.create({
@@ -145,6 +155,8 @@ class VacinacaoService {
       observacoes: observacoes || "",
       responsavel: userId,
       reforco: reforcoFinal,
+      carenciaDias,
+      liberadoParaAbateEm,
       protocoloId: protocoloId || null,
       protocoloEtapa: protocoloEtapa || null,
       status: "ativa",
@@ -252,6 +264,7 @@ class VacinacaoService {
       motivo: payload.motivo ?? original.motivo,
       observacoes: payload.observacoes ?? original.observacoes,
       reforco: payload.reforco,
+      carenciaDias: payload.carenciaDias ?? original.carenciaDias,
       protocoloId: payload.protocoloId ?? original.protocoloId,
       protocoloEtapa: payload.protocoloEtapa ?? original.protocoloEtapa,
     };

@@ -106,6 +106,11 @@ const vacinacaoSchema = new Schema(
 
     reforco: { type: reforcoSchema, default: () => ({}) },
 
+    // Carência: dias após a aplicação em que o animal não pode ir para venda
+    // ou abate (resíduo do produto na carne).
+    carenciaDias: { type: Number, min: 0, default: null },
+    liberadoParaAbateEm: { type: Date, default: null, index: true },
+
     // Seam para protocolos sanitários (módulo futuro)
     protocoloId: { type: Schema.Types.ObjectId, ref: "ProtocoloSanitario", default: null },
     protocoloEtapa: { type: String, default: null },

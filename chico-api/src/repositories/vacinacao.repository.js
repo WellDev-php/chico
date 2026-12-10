@@ -74,6 +74,16 @@ class VacinacaoRepository {
       .populate("lote", "codigo nome fase");
   }
 
+  // Aplicação ativa que ainda segura o lote em carência (a que libera por último).
+  async carenciaAtivaLote(farmId, loteId, agora = new Date()) {
+    return Vacinacao.findOne({
+      farm: farmId,
+      lote: loteId,
+      status: "ativa",
+      liberadoParaAbateEm: { $gt: agora },
+    }).sort({ liberadoParaAbateEm: -1 });
+  }
+
   async save(doc) {
     return doc.save();
   }

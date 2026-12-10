@@ -17,6 +17,8 @@ import {
   registrarEntradaController,
   registrarAjusteController,
   registrarTransferenciaController,
+  indicadoresLoteController,
+  mortalidadeGranjaController,
 } from "../controllers/lote.controller.js";
 
 const router = Router();
@@ -26,9 +28,12 @@ router.use(authMiddleware);
 
 // Leitura — qualquer membro autenticado da granja
 router.get("/", listarLotesController);
+// Antes de "/:id" para não ser capturada como id de lote
+router.get("/indicadores/mortalidade", mortalidadeGranjaController);
 router.get("/:id", buscarLoteController);
 router.get("/:id/movimentacoes", listarMovimentacoesController);
 router.get("/:id/linhagem", buscarLinhagemController);
+router.get("/:id/indicadores", indicadoresLoteController);
 
 // Escrita — restrita a owner/manager
 router.post("/", requireRole("owner", "manager"), criarLoteController);

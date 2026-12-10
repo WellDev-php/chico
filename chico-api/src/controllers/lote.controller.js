@@ -115,12 +115,12 @@ export const cancelarLoteController = async (req, res) => {
 
 export const registrarMorteController = async (req, res) => {
   try {
-    const { quantidade, motivo, referencia } = req.body;
+    const { quantidade, causa, motivo, referencia } = req.body;
     const lote = await LoteService.registrarMorte(
       req.farmId,
       req.user._id,
       req.params.id,
-      { quantidade, motivo, referencia },
+      { quantidade, causa, motivo, referencia },
     );
     res.status(200).json({ success: true, data: lote });
   } catch (error) {
@@ -212,5 +212,27 @@ export const registrarTransferenciaController = async (req, res) => {
     res
       .status(error.statusCode || 500)
       .json({ success: false, message: error.message });
+  }
+};
+
+export const indicadoresLoteController = async (req, res) => {
+  try {
+    const data = await LoteService.indicadores(req.farmId, req.params.id);
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    res
+      .status(error.statusCode || 500)
+      .json({ success: false, message: error.statusCode ? error.message : "Erro interno do servidor" });
+  }
+};
+
+export const mortalidadeGranjaController = async (req, res) => {
+  try {
+    const data = await LoteService.mortalidadeGranja(req.farmId, { dias: req.query.dias });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    res
+      .status(error.statusCode || 500)
+      .json({ success: false, message: error.statusCode ? error.message : "Erro interno do servidor" });
   }
 };

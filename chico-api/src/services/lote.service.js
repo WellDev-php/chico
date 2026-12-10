@@ -1,14 +1,20 @@
 import loteRepository from "../repositories/lote.repository.js";
 import movimentacaoRepository from "../repositories/LoteMovimentacao.repository.js";
+import vacinacaoRepository from "../repositories/vacinacao.repository.js";
+import fornecimentoRepository from "../repositories/fornecimento.repository.js";
+import pesagemRepository from "../repositories/pesagem.repository.js";
 import AppError from "../utils/appError.utils.js";
 import {
   FASES_PRODUTIVAS,
   ORIGENS_ANIMAL,
   PREFIXO_FASE,
 } from "../models/Lote.js";
-import { TIPOS_MOVIMENTACAO } from "../models/LoteMovimentacao.js";
+import { CAUSAS_MORTE, TIPOS_MOVIMENTACAO } from "../models/LoteMovimentacao.js";
 
 const MAX_PROFUNDIDADE_LINHAGEM = 20;
+const DIA_MS = 86_400_000;
+const umaCasa = (n) => Math.round(n * 10) / 10;
+const ENTRADAS_EFETIVO = ["entrada_inicial", "entrada", "transferencia_entrada"];
 
 // Gera um código sequencial por fase dentro da granja (ex.: T-002).
 // O índice único {farm, codigo} é o backstop final contra colisão por corrida.
@@ -204,7 +210,7 @@ class LoteService {
     farmId,
     userId,
     loteId,
-    { tipo, quantidade, motivo, pesoMedioMomento, referencia } = {},
+    { tipo, quantidade, motivo, pesoMedioMomento, referencia, causaMorte } = {},
   ) {
     if (!TIPOS_MOVIMENTACAO.includes(tipo)) {
       throw new AppError("Tipo de movimentação inválido", 400);
@@ -242,6 +248,7 @@ class LoteService {
       quantidadeResultante: atualizado.quantidadeAtual,
       pesoMedioMomento: pesoMedioMomento ?? atualizado.pesoMedioAtual,
       motivo: motivo || "",
+      causaMorte: causaMorte || null,
       referencia: referencia || undefined,
       registradoPor: userId,
     });
@@ -255,16 +262,39 @@ class LoteService {
   // quem chama a rota não escolhe se é entrada ou saída, o tipo já decide.
   // -------------------------------------------------------------------------
 
-  async registrarMorte(farmId, userId, loteId, { quantidade, motivo, referencia } = {}) {
-    if (!motivo || !motivo.trim()) {
-      throw new AppError("Informe o motivo/causa da morte", 400);
+  // Causa da lista fechada (vira indicador); "motivo" guarda o detalhe.
+  // Compatível com clientes antigos que só mandavam texto: vira "outra".
+  async registrarMorte(farmId, userId, loteId, { quantidade, causa, motivo, referencia } = {}) {
+    const causaFinal = causa || (motivo?.trim() ? "outra" : null);
+    if (!causaFinal) {
+      throw new AppError("Informe a causa da morte", 400);
+    }
+    if (!CAUSAS_MORTE.includes(causaFinal)) {
+      throw new AppError("Causa da morte inválida", 400);
+    }
+    if (causaFinal === "outra" && !motivo?.trim()) {
+      throw new AppError("Descreva a causa quando escolher \"outra\"", 400);
     }
     return this.registrarMovimentacao(farmId, userId, loteId, {
       tipo: "morte",
       quantidade: -Math.abs(Number(quantidade)),
       motivo,
+      causaMorte: causaFinal,
       referencia,
     });
+  }
+
+  // Venda e abate ficam bloqueados enquanto o lote estiver em carência de
+  // algum medicamento ou vacina aplicado nele.
+  async _exigirForaDeCarencia(farmId, loteId) {
+    const aplicacao = await vacinacaoRepository.carenciaAtivaLote(farmId, loteId);
+    if (aplicacao) {
+      const ate = aplicacao.liberadoParaAbateEm.toLocaleDateString("pt-BR");
+      throw new AppError(
+        `Lote em carência de ${aplicacao.vacina?.nome ?? "medicamento"} até ${ate}: venda e abate bloqueados`,
+        409,
+      );
+    }
   }
 
   async registrarVenda(
@@ -273,6 +303,7 @@ class LoteService {
     loteId,
     { quantidade, motivo, pesoMedioMomento, referencia } = {},
   ) {
+    await this._exigirForaDeCarencia(farmId, loteId);
     return this.registrarMovimentacao(farmId, userId, loteId, {
       tipo: "venda",
       quantidade: -Math.abs(Number(quantidade)),
@@ -288,6 +319,7 @@ class LoteService {
     loteId,
     { quantidade, motivo, pesoMedioMomento, referencia } = {},
   ) {
+    await this._exigirForaDeCarencia(farmId, loteId);
     return this.registrarMovimentacao(farmId, userId, loteId, {
       tipo: "abate",
       quantidade: -Math.abs(Number(quantidade)),
@@ -425,6 +457,79 @@ class LoteService {
     lote.pesoMedioAtual = peso;
     await loteRepository.save(lote);
     return lote;
+  }
+
+  // Indicadores zootécnicos do lote a partir do livro-razão, das pesagens e
+  // da ração fornecida. Conversão alimentar = kg de ração / kg ganhos pelo
+  // lote desde o alojamento (estimativa: ganho médio × animais atuais).
+  async indicadores(farmId, loteId) {
+    const lote = await loteRepository.findByFarmAndId(farmId, loteId);
+    if (!lote) throw new AppError("Lote não encontrado", 404);
+
+    const [movimentacoes, pesagens, racao, carencia] = await Promise.all([
+      movimentacaoRepository.listByLote(farmId, loteId),
+      pesagemRepository.historicoLote(farmId, loteId),
+      fornecimentoRepository.consumoPorDestino(farmId, "lote", loteId),
+      vacinacaoRepository.carenciaAtivaLote(farmId, loteId),
+    ]);
+
+    const entradas = movimentacoes
+      .filter((m) => ENTRADAS_EFETIVO.includes(m.tipo))
+      .reduce((s, m) => s + m.quantidade, 0);
+    const mortesPorCausa = {};
+    let mortes = 0;
+    for (const m of movimentacoes.filter((m) => m.tipo === "morte")) {
+      const causa = m.causaMorte || "outra";
+      mortesPorCausa[causa] = (mortesPorCausa[causa] ?? 0) + Math.abs(m.quantidade);
+      mortes += Math.abs(m.quantidade);
+    }
+
+    let gmdKg = null;
+    if (pesagens.length >= 2) {
+      const [a, b] = [pesagens.at(-2), pesagens.at(-1)];
+      const dias = Math.round((new Date(b.data) - new Date(a.data)) / DIA_MS);
+      if (dias > 0) gmdKg = Number(((b.pesoMedio - a.pesoMedio) / dias).toFixed(3));
+    }
+
+    const racaoKg = racao.reduce((s, r) => s + r.totalFornecido, 0);
+    const ganhoKg =
+      (lote.pesoMedioAtual - lote.pesoMedioInicial) * (lote.quantidadeAtual || 0);
+    const conversaoAlimentar =
+      racaoKg > 0 && ganhoKg > 0 ? Number((racaoKg / ganhoKg).toFixed(2)) : null;
+
+    return {
+      diasDeAlojamento: lote.diasDePermanencia(),
+      animaisAlojados: entradas,
+      mortes,
+      mortalidadePct: entradas > 0 ? umaCasa((mortes / entradas) * 100) : null,
+      mortesPorCausa,
+      gmdKg,
+      racaoFornecidaKg: Number(racaoKg.toFixed(1)),
+      ganhoDePesoKg: ganhoKg > 0 ? Number(ganhoKg.toFixed(1)) : null,
+      conversaoAlimentar,
+      carencia: carencia
+        ? { ate: carencia.liberadoParaAbateEm, produto: carencia.vacina?.nome ?? null }
+        : null,
+    };
+  }
+
+  // Mortalidade da granja nos últimos N dias, por causa.
+  async mortalidadeGranja(farmId, { dias = 30 } = {}) {
+    const periodo = Math.min(Math.max(Number(dias) || 30, 1), 365);
+    const desde = new Date(Date.now() - periodo * DIA_MS);
+    const [porCausa, ativos] = await Promise.all([
+      movimentacaoRepository.mortesPorCausa(farmId, desde),
+      loteRepository.list(farmId, { status: "ativo" }),
+    ]);
+    const mortes = porCausa.reduce((s, c) => s + c.quantidade, 0);
+    const plantel = ativos.reduce((s, l) => s + (l.quantidadeAtual || 0), 0);
+    return {
+      dias: periodo,
+      mortes,
+      // Aproximação: mortes sobre o plantel atual somado às mortes do período
+      mortalidadePct: plantel + mortes > 0 ? umaCasa((mortes / (plantel + mortes)) * 100) : null,
+      porCausa: porCausa.map((c) => ({ causa: c._id, quantidade: c.quantidade })),
+    };
   }
 
   async buscarMovimentacoes(farmId, loteId) {
