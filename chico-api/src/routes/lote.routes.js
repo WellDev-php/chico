@@ -30,7 +30,7 @@ router.get("/:id", buscarLoteController);
 router.get("/:id/movimentacoes", listarMovimentacoesController);
 router.get("/:id/linhagem", buscarLinhagemController);
 
-// Escrita — restrita a owner/manager (ajuste os papéis conforme sua regra)
+// Escrita — restrita a owner/manager
 router.post("/", requireRole("owner", "manager"), criarLoteController);
 router.patch("/:id", requireRole("owner", "manager"), atualizarLoteController);
 router.patch(
@@ -47,7 +47,7 @@ router.patch(
 // Movimentação de efetivo — cada uma é um POST que anexa ao livro-razão.
 // Morte é liberada pro worker: quem faz a ronda diária é quem encontra o
 // animal morto. As demais têm impacto financeiro/estratégico e ficam
-// restritas a owner/manager — ajuste conforme sua regra real.
+// restritas a owner/manager.
 router.post(
   "/:id/movimentacoes/morte",
   requireRole("owner", "manager", "worker"),

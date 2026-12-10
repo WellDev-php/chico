@@ -55,7 +55,7 @@ class AuthService {
       });
     } catch (err) {
       // rollback manual: remove a granja órfã se o usuário falhar.
-      // (Se seu Mongo for replica set, prefira uma transação aqui.)
+      // Com Mongo em replica set, isto pode ir numa transação.
       await farm.deleteOne();
       throw err;
     }

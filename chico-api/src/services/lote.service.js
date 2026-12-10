@@ -111,7 +111,7 @@ class LoteService {
     });
 
     // Registra a entrada inicial no livro-razão (genesis).
-    // (Se seu Mongo for replica set, vale envolver criação + genesis numa transação.)
+    // Com Mongo em replica set, criação + genesis podem ir numa transação.
     await movimentacaoRepository.create({
       farm: farmId,
       lote: lote._id,
@@ -179,8 +179,8 @@ class LoteService {
     if (lote.status === "cancelado") {
       throw new AppError("Lote já está cancelado", 409);
     }
-    // Decisão: só lotes ativos podem ser cancelados (um lote finalizado já
-    // encerrou seu ciclo). Ajuste aqui se a regra mudar.
+    // Regra: só lotes ativos podem ser cancelados (um lote finalizado já
+    // encerrou seu ciclo).
     if (lote.status === "finalizado") {
       throw new AppError("Um lote finalizado não pode ser cancelado", 409);
     }

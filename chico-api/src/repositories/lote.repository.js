@@ -1,6 +1,6 @@
 import Lote from "../models/Lote.js";
 
-// IMPORTANTE: este repository NÃO expõe exclusão física. "Remover" um lote é
+// Este repository NÃO expõe exclusão física. "Remover" um lote é
 // cancelá-lo (soft delete) via service. Todo método é escopado por `farm` —
 // é a fronteira que impede vazamento entre granjas.
 class LoteRepository {
