@@ -1,9 +1,29 @@
-import { Bell, ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Syringe } from "lucide-react";
 import { useBaias } from "@/features/baias/hooks/useBaias";
 import { useLotes } from "@/features/lotes/hooks/useLotes";
 import { useReforcosPendentes } from "@/features/vacinacoes/hooks/useReforcosPendentes";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Spinner } from "@/shared/components/Spinner";
+import { Brinco } from "@/shared/components/Brinco";
+import { COR_FASE, ROTULO_FASE } from "@/shared/lib/rotulos";
+import type { FaseProdutiva, Lote, Vacinacao } from "@/types/api";
+
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+function prazoDoReforco(dataPrevista: string | null) {
+  if (!dataPrevista) return { texto: "Sem data prevista", atrasado: false };
+  const dias = Math.ceil((new Date(dataPrevista).getTime() - Date.now()) / DIA_MS);
+  if (dias < 0)
+    return { texto: `Atrasado há ${-dias} ${-dias === 1 ? "dia" : "dias"}`, atrasado: true };
+  if (dias === 0) return { texto: "Vence hoje", atrasado: true };
+  return { texto: `Vence em ${dias} ${dias === 1 ? "dia" : "dias"}`, atrasado: false };
+}
+
+function codigoDoLote(v: Vacinacao) {
+  if (v.lote && typeof v.lote === "object") return v.lote.codigo;
+  return v.animalIdentificacao ?? "—";
+}
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -13,56 +33,135 @@ export function DashboardPage() {
 
   if (baias.isPending || lotes.isPending) return <Spinner />;
 
-  const totalCap = baias.data?.reduce((s, b) => s + b.capacidadeMaxima, 0) ?? 0;
-  const totalOcc = baias.data?.reduce((s, b) => s + b.quantidadeAtual, 0) ?? 0;
-  const lotesAtivos = lotes.data?.filter((l) => l.status === "ativo").length ?? 0;
-  const pendentes = reforcos.data?.length ?? 0;
+  const ativos = lotes.data?.filter((l) => l.status === "ativo") ?? [];
+  const capacidade = baias.data?.reduce((s, b) => s + b.capacidadeMaxima, 0) ?? 0;
+  const ocupadas = baias.data?.reduce((s, b) => s + b.quantidadeAtual, 0) ?? 0;
+  const pendentes = [...(reforcos.data ?? [])].sort(
+    (a, b) =>
+      new Date(a.reforco.dataPrevista ?? 0).getTime() -
+      new Date(b.reforco.dataPrevista ?? 0).getTime()
+  );
 
   return (
-    <div className="space-y-4 p-4 pb-28">
+    <div className="space-y-7 px-4 pb-28 pt-5">
       <div>
-        <p className="text-sm text-stone-500">
-          {new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
+        <p className="text-stone-500 first-letter:uppercase">
+          {new Date().toLocaleDateString("pt-BR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long"
+          })}
         </p>
-        <h2 className="text-2xl font-extrabold tracking-tight text-stone-900">
-          Olá, {user?.name.split(" ")[0]}
+        <h2 className="font-condensed text-3xl font-bold text-stone-900">
+          Bom trabalho, {user?.name.split(" ")[0]}
         </h2>
       </div>
 
-      {pendentes > 0 && (
-        <button className="flex w-full items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-left active:bg-amber-100">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/30">
-            <Bell size={22} className="text-amber-700" />
-          </div>
-          <div className="flex-1">
-            <p className="font-bold text-amber-900">
-              {pendentes} {pendentes === 1 ? "reforço pendente" : "reforços pendentes"}
-            </p>
-            <p className="text-sm text-amber-800/80">Toque para ver o calendário sanitário</p>
-          </div>
-          <ChevronRight size={20} className="text-amber-700" />
-        </button>
+      {pendentes.length > 0 && (
+        <section aria-labelledby="titulo-vacinas">
+          <h3
+            id="titulo-vacinas"
+            className="mb-2 flex items-center gap-2 font-semibold text-celeiro"
+          >
+            <Syringe size={18} />
+            Reforços de vacina pendentes
+          </h3>
+          <ul className="divide-y divide-celeiro/15 overflow-hidden rounded-lg border border-celeiro/30 bg-celeiro-claro">
+            {pendentes.map((v) => {
+              const prazo = prazoDoReforco(v.reforco.dataPrevista);
+              return (
+                <li key={v._id} className="flex items-center gap-3 px-3 py-2.5">
+                  <Brinco codigo={codigoDoLote(v)} tamanho="p" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-stone-900">{v.vacina.nome}</p>
+                    <p className="text-sm text-stone-600">{v.quantidadeAnimais} animais</p>
+                  </div>
+                  <p
+                    className={`text-right text-sm font-semibold ${
+                      prazo.atrasado ? "text-celeiro" : "text-stone-700"
+                    }`}
+                  >
+                    {prazo.texto}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-3xl font-extrabold tabular-nums text-stone-900">
-            {totalOcc}
-            <span className="text-lg font-semibold text-stone-400">/{totalCap}</span>
-          </p>
-          <p className="mt-0.5 text-sm text-stone-500">Ocupação das baias</p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100">
-            <div
-              className="h-full rounded-full bg-emerald-700"
-              style={{ width: totalCap ? `${(totalOcc / totalCap) * 100}%` : 0 }}
-            />
-          </div>
+      <Rebanho lotes={ativos} />
+
+      <section>
+        <div className="mb-2 flex items-baseline justify-between">
+          <h3 className="font-semibold text-stone-800">Ocupação das baias</h3>
+          <Link
+            to="/app/baias"
+            className="text-sm font-semibold text-pasto-700 underline-offset-2 hover:underline"
+          >
+            Ver planta
+          </Link>
         </div>
-        <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-3xl font-extrabold tabular-nums text-stone-900">{lotesAtivos}</p>
-          <p className="mt-0.5 text-sm text-stone-500">Lotes ativos</p>
+        <p className="font-condensed text-4xl font-bold tabular-nums text-stone-900">
+          {capacidade ? Math.round((ocupadas / capacidade) * 100) : 0}%
+          <span className="ml-2 font-sans text-base font-normal text-stone-500">
+            {ocupadas} de {capacidade} vagas
+          </span>
+        </p>
+        <div className="mt-2 h-3 overflow-hidden rounded-sm bg-stone-200">
+          <div
+            className="h-full bg-pasto-600"
+            style={{ width: capacidade ? `${(ocupadas / capacidade) * 100}%` : 0 }}
+          />
         </div>
-      </div>
+      </section>
     </div>
+  );
+}
+
+function Rebanho({ lotes }: { lotes: Lote[] }) {
+  const porFase = new Map<FaseProdutiva, number>();
+  for (const l of lotes) porFase.set(l.fase, (porFase.get(l.fase) ?? 0) + (l.quantidadeAtual ?? 0));
+  const total = [...porFase.values()].reduce((s, n) => s + n, 0);
+  const fases = [...porFase.entries()].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+
+  return (
+    <section>
+      <div className="mb-2 flex items-baseline justify-between">
+        <h3 className="font-semibold text-stone-800">Plantel por fase</h3>
+        <Link
+          to="/app/lotes"
+          className="text-sm font-semibold text-pasto-700 underline-offset-2 hover:underline"
+        >
+          {lotes.length} lotes ativos
+        </Link>
+      </div>
+      <p className="font-condensed text-4xl font-bold tabular-nums text-stone-900">
+        {total}
+        <span className="ml-2 font-sans text-base font-normal text-stone-500">animais</span>
+      </p>
+      {total > 0 && (
+        <>
+          <div className="mt-2 flex h-3 gap-0.5 overflow-hidden rounded-sm">
+            {fases.map(([fase, n]) => (
+              <div key={fase} style={{ flexGrow: n, backgroundColor: COR_FASE[fase] }} />
+            ))}
+          </div>
+          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+            {fases.map(([fase, n]) => (
+              <li key={fase} className="flex items-center gap-2">
+                <span
+                  aria-hidden
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: COR_FASE[fase] }}
+                />
+                <span className="flex-1 text-stone-600">{ROTULO_FASE[fase]}</span>
+                <span className="font-semibold tabular-nums text-stone-900">{n}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
