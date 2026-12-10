@@ -22,3 +22,29 @@ export function fakeRes() {
   };
   return res;
 }
+
+// Coleção em memória para testes de service: guarda o que foi criado/salvo.
+export function colecao(iniciais = []) {
+  const itens = [...iniciais];
+  let seq = itens.length;
+  return {
+    itens,
+    porId: (id) => itens.find((i) => String(i._id) === String(id)) ?? null,
+    criar: async (data) => {
+      const doc = { _id: `id-${++seq}`, ...data };
+      itens.push(doc);
+      return doc;
+    },
+    salvar: async (doc) => doc
+  };
+}
+
+// Executa fn com os stubs aplicados e restaura tudo ao final.
+export async function comStubs(pares, fn) {
+  const restauradores = pares.map(([alvo, overrides]) => stub(alvo, overrides));
+  try {
+    return await fn();
+  } finally {
+    restauradores.reverse().forEach((r) => r());
+  }
+}
