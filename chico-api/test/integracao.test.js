@@ -1,0 +1,190 @@
+// Teste ponta a ponta com MongoDB de verdade. Roda só quando MONGO_URI_TEST
+// estiver definida (no CI, um container do MongoDB; na máquina, um Mongo local):
+//   MONGO_URI_TEST=mongodb://localhost:27017 npm test
+import { describe, test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import mongoose from "mongoose";
+import request from "supertest";
+
+import app from "../src/app.js";
+
+const URI = process.env.MONGO_URI_TEST;
+
+describe("fluxo completo da granja (MongoDB)", { skip: !URI && "defina MONGO_URI_TEST" }, () => {
+  let token;
+  let outroToken;
+  const ids = {};
+  const api = (metodo, rota, t = token) =>
+    request(app)[metodo](rota).set("Authorization", `Bearer ${t}`);
+
+  before(async () => {
+    process.env.JWT_SECRET = "segredo-de-integracao";
+    await mongoose.connect(URI, { dbName: `chico_teste_${Date.now()}` });
+  });
+
+  after(async () => {
+    await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  });
+
+  test("cadastro e login", async () => {
+    const cadastro = await request(app).post("/auth/signup").send({
+      name: "Ana Souza",
+      email: "ana@boavista.com",
+      password: "senha-forte-1",
+      farmName: "Sítio Boa Vista"
+    });
+    assert.equal(cadastro.status, 201, JSON.stringify(cadastro.body));
+    assert.equal(cadastro.body.data.user.password, undefined);
+
+    const login = await request(app)
+      .post("/auth/login")
+      .send({ email: "ana@boavista.com", password: "senha-forte-1" });
+    assert.equal(login.status, 200, JSON.stringify(login.body));
+    token = login.body.data.token;
+
+    const me = await api("get", "/auth/me");
+    assert.equal(me.body.data.role, "owner");
+
+    const outra = await request(app).post("/auth/signup").send({
+      name: "Bruno Lima",
+      email: "bruno@outra.com",
+      password: "senha-forte-2",
+      farmName: "Granja Vizinha"
+    });
+    outroToken = outra.body.data.token;
+  });
+
+  test("baia, lote e alojamento", async () => {
+    const baia = await api("post", "/baias").send({
+      codigo: "A-01",
+      nome: "Terminação 1",
+      finalidade: "terminacao",
+      capacidadeMaxima: 20
+    });
+    assert.equal(baia.status, 201, JSON.stringify(baia.body));
+    ids.baia = baia.body.data._id;
+
+    const loteA = await api("post", "/lotes").send({
+      nome: "Terminação galpão A",
+      fase: "terminacao",
+      origem: "compra",
+      quantidadeInicial: 18
+    });
+    assert.equal(loteA.status, 201, JSON.stringify(loteA.body));
+    assert.equal(loteA.body.data.codigo, "T-001");
+    ids.loteA = loteA.body.data._id;
+
+    const loteB = await api("post", "/lotes").send({
+      nome: "Terminação galpão B",
+      fase: "terminacao",
+      origem: "compra",
+      quantidadeInicial: 10
+    });
+    assert.equal(loteB.body.data.codigo, "T-002");
+    ids.loteB = loteB.body.data._id;
+
+    const alojou = await api("post", `/baias/${ids.baia}/ocupacoes`).send({
+      loteId: ids.loteA,
+      quantidade: 18
+    });
+    assert.equal(alojou.status, 201, JSON.stringify(alojou.body));
+
+    const excedeu = await api("post", `/baias/${ids.baia}/ocupacoes`).send({
+      loteId: ids.loteB,
+      quantidade: 3
+    });
+    assert.equal(excedeu.status, 409);
+  });
+
+  test("movimentações de efetivo e livro-razão", async () => {
+    const morte = await api("post", `/lotes/${ids.loteA}/movimentacoes/morte`).send({
+      quantidade: 1,
+      motivo: "Pneumonia"
+    });
+    assert.equal(morte.status, 200, JSON.stringify(morte.body));
+
+    const transf = await api("post", `/lotes/${ids.loteA}/movimentacoes/transferencia`).send({
+      loteDestinoId: ids.loteB,
+      quantidade: 2
+    });
+    assert.ok([200, 201].includes(transf.status), JSON.stringify(transf.body));
+
+    const negativo = await api("post", `/lotes/${ids.loteA}/movimentacoes/venda`).send({ quantidade: 100 });
+    assert.equal(negativo.status, 400);
+
+    const a = await api("get", `/lotes/${ids.loteA}`);
+    const b = await api("get", `/lotes/${ids.loteB}`);
+    assert.equal(a.body.data.quantidadeAtual, 15);
+    assert.equal(b.body.data.quantidadeAtual, 12);
+
+    const razao = await api("get", `/lotes/${ids.loteA}/movimentacoes`);
+    assert.deepEqual(
+      razao.body.data.map((m) => [m.tipo, m.quantidadeResultante]),
+      [
+        ["entrada_inicial", 18],
+        ["morte", 17],
+        ["transferencia_saida", 15]
+      ]
+    );
+  });
+
+  test("pesagem atualiza o peso médio do lote", async () => {
+    const pesagem = await api("post", "/pesagens").send({
+      tipo: "lote",
+      fase: "terminacao",
+      loteId: ids.loteA,
+      quantidadeAnimaisPesados: 15,
+      pesoTotal: 1446
+    });
+    assert.equal(pesagem.status, 201, JSON.stringify(pesagem.body));
+    assert.equal(pesagem.body.data.pesoMedio, 96.4);
+
+    const lote = await api("get", `/lotes/${ids.loteA}`);
+    assert.equal(lote.body.data.pesoMedioAtual, 96.4);
+  });
+
+  test("vacina com reforço aparece nos pendentes", async () => {
+    const vacina = await api("post", "/vacinas").send({
+      alvo: "lote",
+      tipo: "preventiva",
+      loteId: ids.loteA,
+      viaAplicacao: "intramuscular",
+      vacina: { nome: "Circovírus (PCV2)" },
+      reforco: { necessario: true, intervaloDias: 21 }
+    });
+    assert.equal(vacina.status, 201, JSON.stringify(vacina.body));
+
+    const pendentes = await api("get", "/vacinas/reforcos-pendentes");
+    assert.equal(pendentes.body.data.length, 1);
+    assert.equal(pendentes.body.data[0].lote.codigo, "T-001");
+  });
+
+  test("ração e fornecimento", async () => {
+    const racao = await api("post", "/racoes").send({ nome: "Terminação 2", precoReferencia: 2.5 });
+    assert.equal(racao.status, 201, JSON.stringify(racao.body));
+    const forn = await api("post", "/fornecimentos").send({
+      destino: "lote",
+      loteId: ids.loteA,
+      racaoId: racao.body.data._id,
+      quantidadeFornecida: 120
+    });
+    assert.equal(forn.status, 201, JSON.stringify(forn.body));
+    assert.equal(forn.body.data.custoEstimado, 300);
+  });
+
+  test("outra granja não enxerga nem altera os dados", async () => {
+    const lista = await api("get", "/lotes", outroToken);
+    assert.equal(lista.status, 200);
+    assert.equal(lista.body.data.length, 0);
+
+    const lote = await api("get", `/lotes/${ids.loteA}`, outroToken);
+    assert.equal(lote.status, 404);
+
+    const morte = await api("post", `/lotes/${ids.loteA}/movimentacoes/morte`, outroToken).send({
+      quantidade: 1,
+      motivo: "tentativa"
+    });
+    assert.equal(morte.status, 404);
+  });
+});

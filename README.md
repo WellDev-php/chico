@@ -37,8 +37,8 @@ Principais frentes de controle:
 <p align="center">
   <img src="docs/telas/inicio.png" width="200" alt="Início: reforços de vacina pendentes, plantel por fase e ocupação das baias" />
   <img src="docs/telas/baias.png" width="200" alt="Planta das baias de cada galpão, com corredor e nível de ocupação" />
-  <img src="docs/telas/lotes.png" width="200" alt="Lista de lotes identificados por brinco, com fase e quantidade de animais" />
-  <img src="docs/telas/login.png" width="200" alt="Tela de entrada" />
+  <img src="docs/telas/lote.png" width="200" alt="Detalhe do lote com efetivo, peso médio, GMD e histórico de movimentações" />
+  <img src="docs/telas/manejo.png" width="200" alt="Registros de manejo do dia: pesagens, ração, vacinas e partos" />
 </p>
 
 A identidade visual vem da própria granja: códigos de lote e baia aparecem como **brincos de orelha**, a tela de baias é a **planta do galpão** (duas fileiras e o corredor) e alertas sanitários usam o vermelho de celeiro.
@@ -101,6 +101,7 @@ Essa estratégia elimina a duplicação de lógica entre plataformas: uma única
 - **Livro-razão de efetivo**: toda mudança de quantidade (morte, venda, abate, entrada, ajuste, transferência) é um lançamento com delta e saldo resultante, aplicado de forma atômica e sem permitir efetivo negativo.
 - Transferência entre lotes da mesma granja com estorno automático se o destino falhar.
 - Rastreamento de linhagem (lotes de origem/descendentes).
+- **Detalhe do lote** no app: efetivo, peso médio, GMD e histórico de movimentações com o saldo após cada lançamento.
 
 ### 🩺 Registro de Manejo (Pesagens, Vacinas e Ração)
 - **Pesagens**: registro individual/por lote, histórico por animal e por lote.
@@ -213,8 +214,17 @@ O que está coberto:
 - **Autenticação**: token ausente ou inválido, usuário inativo, token anterior à troca de senha, isolamento por `farmId` e erro interno sem vazar detalhes.
 - **RBAC**: `requireRole` com 401 e 403.
 - **Regras de lote**: validações de criação, código sequencial por fase, código duplicado, lote de origem de outra granja, movimentações (efetivo negativo, lote finalizado, outra granja) e transferência com estorno.
+- **Baias**: capacidade no alojamento, política pós-saída, limpeza/manutenção/interdição e edição com ocupação.
+- **Manejo**: pesagem e GMD, vacinação com agendamento e reforço único, ração com consumo efetivo e custo, parto com leitegada e intervalo entre partos.
+- **Cadastro e login**: granja + dono, rollback se o usuário falhar, mensagens que não revelam se o e-mail existe.
 
 O GitHub Actions roda os testes da API e o typecheck + build do frontend a cada push e pull request.
+
+Há também um teste **ponta a ponta com MongoDB de verdade** (`test/integracao.test.js`): cadastro e login, baia e lote, alojamento com limite de capacidade, livro-razão de movimentações, pesagem atualizando o peso do lote, reforço de vacina, ração e o isolamento entre duas granjas. Ele roda no workflow **Integração (MongoDB)** e, localmente, com:
+
+```bash
+MONGO_URI_TEST=mongodb://localhost:27017 npm test
+```
 
 ---
 
