@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, useLocation, useOutletContext } from "react-router-dom";
 import { Home, LayoutGrid, Boxes, ClipboardList, Plus, LogOut } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { Brinco } from "@/shared/components/Brinco";
 import { CreateLoteModal } from "@/features/lotes/components/CreateLoteModal";
 import { CreateBaiaModal } from "@/features/baias/components/CreateBaiaModal";
 import { CreateManejoModal } from "@/features/manejo/components/CreateManejoModal";
@@ -15,7 +16,7 @@ const TABS = [
 
 const TITLES: Record<string, string> = {
   "/app": "CHICO",
-  "/app/baias": "Baias",
+  "/app/baias": "Planta das baias",
   "/app/lotes": "Lotes",
   "/app/manejo": "Manejo"
 };
@@ -38,14 +39,17 @@ export function AppLayout() {
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-105 bg-stone-50 shadow-xl">
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-stone-200 bg-stone-50/95 px-4 py-3 backdrop-blur">
-        <h1 className="flex-1 text-lg font-bold text-stone-900">{TITLES[pathname] ?? "CHICO"}</h1>
+      <header className="sticky top-0 z-20 flex items-center gap-2.5 bg-pasto-900 px-4 py-2.5 text-white">
+        {pathname === "/app" && <Brinco codigo="CH" tamanho="p" className="-my-1" />}
+        <h1 className="flex-1 font-condensed text-2xl font-bold tracking-wide">
+          {TITLES[pathname] ?? "CHICO"}
+        </h1>
         <button
           onClick={logout}
           aria-label="Sair"
-          className="flex h-11 w-11 items-center justify-center rounded-full active:bg-stone-200"
+          className="flex h-11 w-11 items-center justify-center rounded-full active:bg-pasto-800"
         >
-          <LogOut size={20} className="text-stone-500" />
+          <LogOut size={20} className="text-pasto-200" />
         </button>
       </header>
 
@@ -53,7 +57,7 @@ export function AppLayout() {
         <Outlet context={{ openCreate } satisfies AppOutletContext} />
       </main>
 
-      <nav className="fixed bottom-0 z-40 w-full max-w-105 border-t border-stone-200 bg-white px-2 pb-4 pt-2">
+      <nav className="fixed bottom-0 z-40 w-full max-w-105 border-t border-stone-200 bg-white px-2 pb-4 pt-0">
         <div className="flex items-center justify-between">
           <div className="flex flex-1 items-center justify-around">
             {TABS.slice(0, 2).map((t) => (
@@ -73,15 +77,17 @@ export function AppLayout() {
           type="button"
           aria-label="Registrar"
           onClick={openCreate}
-          className="pointer-events-auto absolute -top-6 left-1/2 z-50 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-emerald-900 text-white shadow-lg transition active:scale-95"
+          className="pointer-events-auto absolute -top-6 left-1/2 z-50 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full border-4 border-white bg-brinco text-stone-900 shadow-md transition active:scale-95"
         >
-          <Plus size={30} />
+          <Plus size={30} strokeWidth={2.5} />
         </button>
       </nav>
 
       {pathname === "/app/lotes" && <CreateLoteModal open={isCreateOpen} onClose={closeCreate} />}
       {pathname === "/app/baias" && <CreateBaiaModal open={isCreateOpen} onClose={closeCreate} />}
-      {pathname === "/app/manejo" && <CreateManejoModal open={isCreateOpen} onClose={closeCreate} />}
+      {pathname === "/app/manejo" && (
+        <CreateManejoModal open={isCreateOpen} onClose={closeCreate} />
+      )}
     </div>
   );
 }
@@ -92,13 +98,13 @@ function Tab({ to, icon: Icon, label }: (typeof TABS)[number]) {
       to={to}
       end={to === "/app"}
       className={({ isActive }) =>
-        `flex min-w-16 flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 ${
-          isActive ? "text-emerald-900" : "text-stone-400"
+        `flex min-w-16 flex-col items-center gap-0.5 border-t-[3px] px-3 pb-1 pt-1.5 ${
+          isActive ? "border-pasto-700 text-pasto-800" : "border-transparent text-stone-400"
         }`
       }
     >
       <Icon size={22} />
-      <span className="text-[11px] font-semibold">{label}</span>
+      <span className="text-xs font-semibold">{label}</span>
     </NavLink>
   );
 }

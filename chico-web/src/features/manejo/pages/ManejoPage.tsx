@@ -6,7 +6,8 @@ export function ManejoPage() {
 
   return (
     <EmptyState
-      message="Nenhum manejo registrado ainda."
+      titulo="Nenhum manejo hoje"
+      descricao="Registre pesagens, vacinas, ração e partos conforme forem acontecendo no galpão."
       actionLabel="Registrar manejo"
       onCreate={openCreate}
     />
