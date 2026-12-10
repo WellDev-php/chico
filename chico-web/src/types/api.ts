@@ -40,9 +40,20 @@ export interface Baia {
   status: StatusBaia;
   motivoStatus: string | null;
   ativa: boolean;
+  nome?: string;
   observacoes?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Ocupacao {
+  _id: string;
+  lote: { _id: string; codigo: string; nome: string; fase: FaseProdutiva } | null;
+  status: "ativa" | "encerrada";
+  quantidadeInicial: number;
+  quantidadeFinal: number | null;
+  dataEntrada: string;
+  dataSaida?: string | null;
 }
 
 export interface NovaBaiaInput {
@@ -196,8 +207,11 @@ export interface NovoFornecimentoInput {
 export interface Parto {
   _id: string;
   inicio: string;
+  matriz?: string | null;
+  gestacao?: string | null;
   matrizIdentificacao: string | null;
   lote: string | null;
+  desmame?: { data: string; lote: string } | null;
   leitegada: { nascidosVivos: number; natimortos: number; totalNascidos: number };
   status: "ativa" | "cancelada" | "corrigida";
 }
@@ -250,4 +264,54 @@ export interface MortalidadeGranja {
   mortes: number;
   mortalidadePct: number | null;
   porCausa: { causa: import("@/shared/lib/rotulos").CausaMorte; quantidade: number }[];
+}
+
+// ---- Reprodução ----
+export type StatusGestacao = "em_andamento" | "confirmada" | "vazia" | "aborto" | "parida";
+
+export interface Matriz {
+  _id: string;
+  identificacao: string;
+  categoria: "leitoa" | "matriz";
+  raca: string;
+  status: "ativa" | "descartada" | "morta";
+  dataEntrada: string;
+  motivoSaida?: string | null;
+}
+
+export interface MatrizNaLista extends Matriz {
+  gestacao: {
+    _id: string;
+    status: StatusGestacao;
+    dataCobertura: string;
+    previsaoParto: string;
+    diasDeGestacao: number;
+    diasParaParto: number;
+  } | null;
+}
+
+export interface Gestacao {
+  _id: string;
+  status: StatusGestacao;
+  tipoCobertura: "natural" | "inseminacao";
+  reprodutorIdentificacao: string | null;
+  dataCobertura: string;
+  previsaoParto: string;
+  dataDiagnostico: string | null;
+  dataEncerramento: string | null;
+}
+
+export interface MatrizDetalhe {
+  matriz: Matriz;
+  gestacoes: Gestacao[];
+  partos: Parto[];
+  resumo: { partos: number; mediaNascidosVivos: number | null };
+}
+
+export interface PartoPrevisto {
+  gestacaoId: string;
+  matriz: { _id: string; identificacao: string; categoria: string };
+  status: StatusGestacao;
+  previsaoParto: string;
+  diasParaParto: number;
 }

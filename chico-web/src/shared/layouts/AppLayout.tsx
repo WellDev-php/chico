@@ -5,6 +5,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Brinco } from "@/shared/components/Brinco";
 import { CreateLoteModal } from "@/features/lotes/components/CreateLoteModal";
 import { CreateBaiaModal } from "@/features/baias/components/CreateBaiaModal";
+import { CreateMatrizModal } from "@/features/reproducao/components/CreateMatrizModal";
 import { CreateManejoModal } from "@/features/manejo/components/CreateManejoModal";
 
 const TABS = [
@@ -18,8 +19,17 @@ const TITLES: Record<string, string> = {
   "/app": "CHICO",
   "/app/baias": "Planta das baias",
   "/app/lotes": "Lotes",
+  "/app/matrizes": "Matrizes",
   "/app/manejo": "Manejo"
 };
+
+function tituloDaTela(pathname: string) {
+  if (TITLES[pathname]) return TITLES[pathname];
+  if (pathname.startsWith("/app/lotes/")) return "Lote";
+  if (pathname.startsWith("/app/baias/")) return "Baia";
+  if (pathname.startsWith("/app/matrizes/")) return "Matriz";
+  return "CHICO";
+}
 
 interface AppOutletContext {
   openCreate: () => void;
@@ -42,7 +52,7 @@ export function AppLayout() {
       <header className="sticky top-0 z-20 flex items-center gap-2.5 bg-pasto-900 px-4 py-2.5 text-white">
         {pathname === "/app" && <Brinco codigo="CH" tamanho="p" className="-my-1" />}
         <h1 className="flex-1 font-condensed text-2xl font-bold tracking-wide">
-          {TITLES[pathname] ?? (pathname.startsWith("/app/lotes/") ? "Lote" : "CHICO")}
+          {tituloDaTela(pathname)}
         </h1>
         <button
           onClick={logout}
@@ -85,8 +95,11 @@ export function AppLayout() {
 
       {pathname === "/app/lotes" && <CreateLoteModal open={isCreateOpen} onClose={closeCreate} />}
       {pathname === "/app/baias" && <CreateBaiaModal open={isCreateOpen} onClose={closeCreate} />}
-      {/* Fora de lotes e baias, o botão central registra um manejo (ação mais comum do dia). */}
-      {pathname !== "/app/lotes" && pathname !== "/app/baias" && (
+      {pathname === "/app/matrizes" && (
+        <CreateMatrizModal open={isCreateOpen} onClose={closeCreate} />
+      )}
+      {/* Nas demais telas, o botão central registra um manejo (ação mais comum do dia). */}
+      {!["/app/lotes", "/app/baias", "/app/matrizes"].includes(pathname) && (
         <CreateManejoModal open={isCreateOpen} onClose={closeCreate} />
       )}
     </div>
@@ -94,15 +107,19 @@ export function AppLayout() {
 }
 
 function Tab({ to, icon: Icon, label }: (typeof TABS)[number]) {
+  const { pathname } = useLocation();
+  // Matrizes ficam dentro de "Lotes" (o plantel), então a aba continua acesa.
+  const plantel = to === "/app/lotes" && pathname.startsWith("/app/matrizes");
   return (
     <NavLink
       to={to}
       end={to === "/app"}
-      className={({ isActive }) =>
-        `flex min-w-16 flex-col items-center gap-0.5 border-t-[3px] px-3 pb-1 pt-1.5 ${
+      className={({ isActive: ativa }) => {
+        const isActive = ativa || plantel;
+        return `flex min-w-16 flex-col items-center gap-0.5 border-t-[3px] px-3 pb-1 pt-1.5 ${
           isActive ? "border-pasto-700 text-pasto-800" : "border-transparent text-stone-400"
-        }`
-      }
+        }`;
+      }}
     >
       <Icon size={22} />
       <span className="text-xs font-semibold">{label}</span>

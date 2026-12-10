@@ -6,6 +6,7 @@ import { ErrorState } from "@/shared/components/ErrorState";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { Brinco } from "@/shared/components/Brinco";
 import { useOpenCreate } from "@/shared/layouts/AppLayout";
+import { PlantelAbas } from "@/shared/components/PlantelAbas";
 import { COR_FASE, ROTULO_FASE } from "@/shared/lib/rotulos";
 
 export function LotesPage() {
@@ -17,18 +18,22 @@ export function LotesPage() {
 
   if (!lotes.length)
     return (
-      <EmptyState
-        titulo="Nenhum lote ativo"
-        descricao="Cadastre o primeiro lote para acompanhar efetivo, pesagens e vacinas."
-        actionLabel="Criar lote"
-        onCreate={openCreate}
-      />
+      <>
+        <PlantelAbas />
+        <EmptyState
+          titulo="Nenhum lote ativo"
+          descricao="Cadastre o primeiro lote para acompanhar efetivo, pesagens e vacinas."
+          actionLabel="Criar lote"
+          onCreate={openCreate}
+        />
+      </>
     );
 
   const totalAnimais = lotes.reduce((s, l) => s + (l.quantidadeAtual ?? 0), 0);
 
   return (
     <div className="pb-28">
+      <PlantelAbas />
       <p className="px-4 pb-1 pt-4 text-sm text-stone-500">
         {lotes.length} lotes ativos, {totalAnimais} animais no plantel
       </p>

@@ -3,6 +3,7 @@ import { Syringe } from "lucide-react";
 import { useBaias } from "@/features/baias/hooks/useBaias";
 import { useLotes, useMortalidadeGranja } from "@/features/lotes/hooks/useLotes";
 import { useReforcosPendentes } from "@/features/vacinacoes/hooks/useReforcosPendentes";
+import { usePartosPrevistos } from "@/features/reproducao/hooks/useReproducao";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Spinner } from "@/shared/components/Spinner";
 import { Brinco } from "@/shared/components/Brinco";
@@ -31,6 +32,7 @@ export function DashboardPage() {
   const lotes = useLotes();
   const reforcos = useReforcosPendentes();
   const mortalidade = useMortalidadeGranja(30);
+  const previstos = usePartosPrevistos(7);
 
   if (baias.isPending || lotes.isPending) return <Spinner />;
 
@@ -87,6 +89,43 @@ export function DashboardPage() {
                 </li>
               );
             })}
+          </ul>
+        </section>
+      )}
+
+      {previstos.data && previstos.data.length > 0 && (
+        <section aria-labelledby="titulo-partos">
+          <div className="mb-2 flex items-baseline justify-between">
+            <h3 id="titulo-partos" className="font-semibold text-stone-800">
+              Partos previstos na semana
+            </h3>
+            <Link
+              to="/app/matrizes"
+              className="text-sm font-semibold text-pasto-700 underline-offset-2 hover:underline"
+            >
+              Ver matrizes
+            </Link>
+          </div>
+          <ul className="flex gap-3 overflow-x-auto pb-1">
+            {previstos.data.map((p) => (
+              <li key={p.gestacaoId}>
+                <Link
+                  to={`/app/matrizes/${p.matriz._id}`}
+                  className="flex w-24 flex-col items-center rounded-lg border border-stone-200 bg-white px-2 pb-2 pt-3 text-center"
+                >
+                  <Brinco codigo={p.matriz.identificacao} tamanho="p" />
+                  <span
+                    className={`mt-1 text-sm font-semibold ${p.diasParaParto <= 0 ? "text-celeiro" : "text-stone-700"}`}
+                  >
+                    {p.diasParaParto < 0
+                      ? `${-p.diasParaParto} ${p.diasParaParto === -1 ? "dia" : "dias"} de atraso`
+                      : p.diasParaParto === 0
+                        ? "Hoje"
+                        : `Em ${p.diasParaParto} ${p.diasParaParto === 1 ? "dia" : "dias"}`}
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       )}

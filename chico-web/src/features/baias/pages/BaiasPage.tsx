@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useBaias } from "../hooks/useBaias";
 import { Spinner } from "@/shared/components/Spinner";
 import { ErrorState } from "@/shared/components/ErrorState";
@@ -99,8 +100,9 @@ function BaiaNaPlanta({ baia: b }: { baia: Baia }) {
         : "border-pasto-300 bg-white text-stone-900";
 
   return (
-    <button
-      className={`relative min-h-24 overflow-hidden rounded-md border-2 p-2 text-left active:scale-95 ${fundo}`}
+    <Link
+      to={`/app/baias/${b._id}`}
+      className={`relative block min-h-24 overflow-hidden rounded-md border-2 p-2 text-left active:scale-95 ${fundo}`}
       aria-label={`Baia ${b.codigo}, ${ROTULO_FINALIDADE[b.finalidade]}, ${
         foraDeUso ? ROTULO_STATUS_BAIA[b.status] : `${b.quantidadeAtual} de ${b.capacidadeMaxima}`
       }`}
@@ -125,7 +127,7 @@ function BaiaNaPlanta({ baia: b }: { baia: Baia }) {
           style={{ height: `${pct * 14}px` }}
         />
       )}
-    </button>
+    </Link>
   );
 }
 

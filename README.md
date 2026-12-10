@@ -38,7 +38,7 @@ Principais frentes de controle:
   <img src="docs/telas/inicio.png" width="200" alt="Início: reforços de vacina pendentes, plantel por fase e ocupação das baias" />
   <img src="docs/telas/baias.png" width="200" alt="Planta das baias de cada galpão, com corredor e nível de ocupação" />
   <img src="docs/telas/lote.png" width="200" alt="Detalhe do lote com efetivo, peso médio, GMD e histórico de movimentações" />
-  <img src="docs/telas/manejo.png" width="200" alt="Registros de manejo do dia: pesagens, ração, vacinas e partos" />
+  <img src="docs/telas/matrizes.png" width="200" alt="Matrizes com a situação reprodutiva: gestante, coberta, vazia e dias para o parto" />
 </p>
 
 A identidade visual vem da própria granja: códigos de lote e baia aparecem como **brincos de orelha**, a tela de baias é a **planta do galpão** (duas fileiras e o corredor) e alertas sanitários usam o vermelho de celeiro.
@@ -103,6 +103,9 @@ Essa estratégia elimina a duplicação de lógica entre plataformas: uma única
 - Rastreamento de linhagem (lotes de origem/descendentes).
 - **Detalhe do lote** no app: efetivo, peso médio, GMD, mortalidade, conversão alimentar e histórico de movimentações com o saldo após cada lançamento.
 - **Causa de morte padronizada** (respiratória, diarreia, esmagamento, refugo…) para acompanhar a mortalidade por causa no lote e na granja.
+- **Reprodução**: cadastro de matrizes pelo brinco, cobertura (inseminação ou monta), diagnóstico de gestação, previsão de parto em 114 dias e partos previstos da semana no início. O parto de uma matriz cadastrada encerra a gestação dela.
+- **Desmame**: as leitegadas escolhidas viram um lote de creche, com idade média, peso e mortalidade na maternidade.
+- **Detalhe da baia**: lotes alojados, alojar e retirar (com vazio sanitário), manutenção, interdição e estadias anteriores.
 - **Carência de medicamentos**: com a carência informada na aplicação, venda e abate do lote ficam bloqueados até a data de liberação.
 
 ### 🩺 Registro de Manejo (Pesagens, Vacinas e Ração)

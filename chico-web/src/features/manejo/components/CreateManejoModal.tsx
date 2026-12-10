@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { Baby, Scale, Syringe, Wheat } from "lucide-react";
+import { Baby, PiggyBank, Scale, Syringe, Wheat } from "lucide-react";
 import { useLotes } from "@/features/lotes/hooks/useLotes";
 import { ApiError } from "@/shared/lib/apiClient";
 import { BotaoPrimario, Campo, MensagemErro, Sheet, campoCls } from "@/shared/components/Sheet";
 import type { FaseProdutiva, FasePesagem, Lote, ViaAplicacao } from "@/types/api";
+import { useDesmame, useMatrizes } from "@/features/reproducao/hooks/useReproducao";
+import { useQuery } from "@tanstack/react-query";
+import { partosApi } from "../api/manejo.api";
 import {
   useCadastrarRacao,
   useRacoes,
@@ -14,11 +17,12 @@ import {
   type TipoManejo
 } from "../hooks/useManejo";
 
-const TIPOS: { valor: TipoManejo; rotulo: string; icone: typeof Scale }[] = [
+const TIPOS: { valor: TipoManejo | "desmame"; rotulo: string; icone: typeof Scale }[] = [
   { valor: "pesagem", rotulo: "Pesagem", icone: Scale },
   { valor: "vacina", rotulo: "Vacina", icone: Syringe },
   { valor: "racao", rotulo: "Ração", icone: Wheat },
-  { valor: "parto", rotulo: "Parto", icone: Baby }
+  { valor: "parto", rotulo: "Parto", icone: Baby },
+  { valor: "desmame", rotulo: "Desmame", icone: PiggyBank }
 ];
 
 const FASES_PESAGEM: { valor: FasePesagem; rotulo: string }[] = [
@@ -57,7 +61,7 @@ function mensagem(err: unknown) {
 }
 
 export function CreateManejoModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [tipo, setTipo] = useState<TipoManejo>("pesagem");
+  const [tipo, setTipo] = useState<TipoManejo | "desmame">("pesagem");
   const { data: lotes } = useLotes();
   if (!open) return null;
 
@@ -65,7 +69,7 @@ export function CreateManejoModal({ open, onClose }: { open: boolean; onClose: (
 
   return (
     <Sheet titulo="Registrar manejo" onClose={onClose}>
-      <div role="tablist" aria-label="Tipo de manejo" className="mb-5 grid grid-cols-4 gap-1.5">
+      <div role="tablist" aria-label="Tipo de manejo" className="mb-5 grid grid-cols-5 gap-1">
         {TIPOS.map(({ valor, rotulo, icone: Icone }) => (
           <button
             key={valor}
@@ -88,6 +92,7 @@ export function CreateManejoModal({ open, onClose }: { open: boolean; onClose: (
       {tipo === "vacina" && <FormVacina lotes={ativos} onDone={onClose} />}
       {tipo === "racao" && <FormRacao lotes={ativos} onDone={onClose} />}
       {tipo === "parto" && <FormParto lotes={ativos} onDone={onClose} />}
+      {tipo === "desmame" && <FormDesmame onDone={onClose} />}
     </Sheet>
   );
 }
@@ -402,6 +407,11 @@ function FormRacao({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
 
 function FormParto({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
   const registrar = useRegistrarParto();
+  const { data: matrizes } = useMatrizes();
+  // Gestantes primeiro: são as que vão parir.
+  const sugestoes = [...(matrizes ?? [])].sort(
+    (a, b) => (a.gestacao?.diasParaParto ?? 999) - (b.gestacao?.diasParaParto ?? 999)
+  );
   const [matriz, setMatriz] = useState("");
   const [loteId, setLoteId] = useState("");
   const [vivos, setVivos] = useState("");
@@ -446,14 +456,27 @@ function FormParto({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
 
   return (
     <form onSubmit={enviar} className="space-y-4">
-      <Campo rotulo="Brinco da matriz">
+      <Campo
+        rotulo="Brinco da matriz"
+        dica="Se a matriz estiver cadastrada, o parto encerra a gestação dela."
+      >
         <input
           required
+          list="matrizes-ativas"
           value={matriz}
           onChange={(e) => setMatriz(e.target.value)}
           placeholder="Ex.: M-102"
           className={campoCls}
         />
+        <datalist id="matrizes-ativas">
+          {sugestoes.map((m) => (
+            <option key={m._id} value={m.identificacao}>
+              {m.gestacao?.status === "confirmada"
+                ? `parto em ${m.gestacao.diasParaParto} dias`
+                : m.categoria}
+            </option>
+          ))}
+        </datalist>
       </Campo>
       {maternidade.length > 0 && (
         <Campo rotulo="Lote da maternidade (opcional)">
@@ -475,6 +498,116 @@ function FormParto({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
       <MensagemErro texto={erro} />
       <BotaoPrimario carregando={registrar.isPending} textoCarregando="Registrando…">
         Registrar parto
+      </BotaoPrimario>
+    </form>
+  );
+}
+
+function FormDesmame({ onDone }: { onDone: () => void }) {
+  const desmamar = useDesmame();
+  const { data: partos, isPending } = useQuery({ queryKey: ["partos"], queryFn: partosApi.listar });
+  const [selecionados, setSelecionados] = useState<string[]>([]);
+  const [quantidade, setQuantidade] = useState("");
+  const [peso, setPeso] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+
+  // Leitegadas ainda na maternidade: parto ativo, com vivos e sem desmame.
+  const pendentes = (partos ?? []).filter((p) => !p.desmame && p.leitegada.nascidosVivos > 0);
+  const vivos = pendentes
+    .filter((p) => selecionados.includes(p._id))
+    .reduce((s, p) => s + p.leitegada.nascidosVivos, 0);
+
+  function alternar(id: string) {
+    setSelecionados((atual) =>
+      atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]
+    );
+  }
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    if (!selecionados.length) return setErro("Escolha ao menos uma leitegada.");
+    try {
+      await desmamar.mutateAsync({
+        partoIds: selecionados,
+        quantidade: Number(quantidade),
+        pesoMedio: peso ? Number(peso) : undefined
+      });
+      onDone();
+    } catch (err) {
+      setErro(mensagem(err));
+    }
+  }
+
+  if (isPending) return <p className="text-stone-500">Carregando leitegadas…</p>;
+  if (!pendentes.length)
+    return (
+      <p className="text-stone-600">Nenhuma leitegada na maternidade. Registre o parto primeiro.</p>
+    );
+
+  return (
+    <form onSubmit={enviar} className="space-y-4">
+      <fieldset>
+        <legend className="mb-1.5 font-semibold text-stone-700">Leitegadas desmamadas</legend>
+        <ul className="max-h-48 space-y-1.5 overflow-y-auto">
+          {pendentes.map((p) => {
+            const idade = Math.floor((Date.now() - new Date(p.inicio).getTime()) / 86_400_000);
+            return (
+              <li key={p._id}>
+                <label
+                  className={`flex cursor-pointer items-center gap-3 rounded-lg border-2 px-3 py-2 ${selecionados.includes(p._id) ? "border-pasto-700 bg-pasto-50" : "border-stone-200 bg-white"}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selecionados.includes(p._id)}
+                    onChange={() => alternar(p._id)}
+                    className="h-5 w-5 accent-pasto-700"
+                  />
+                  <span className="flex-1">
+                    <span className="font-semibold text-stone-900">
+                      Matriz {p.matrizIdentificacao ?? "—"}
+                    </span>
+                    <span className="block text-sm text-stone-500">
+                      {p.leitegada.nascidosVivos} nascidos vivos, {idade}{" "}
+                      {idade === 1 ? "dia" : "dias"} de vida
+                    </span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+      <div className="grid grid-cols-2 gap-3">
+        <Campo rotulo="Leitões desmamados" dica={vivos ? `Nasceram ${vivos} vivos.` : undefined}>
+          <input
+            required
+            type="number"
+            min={1}
+            max={vivos || undefined}
+            step={1}
+            inputMode="numeric"
+            value={quantidade}
+            onChange={(e) => setQuantidade(e.target.value)}
+            className={campoCls}
+          />
+        </Campo>
+        <Campo rotulo="Peso médio (kg)">
+          <input
+            type="number"
+            min={0.1}
+            step="0.1"
+            inputMode="decimal"
+            value={peso}
+            onChange={(e) => setPeso(e.target.value)}
+            className={campoCls}
+          />
+        </Campo>
+      </div>
+      <p className="text-sm text-stone-500">Os leitões formam um lote novo de creche.</p>
+      <MensagemErro texto={erro} />
+      <BotaoPrimario carregando={desmamar.isPending} textoCarregando="Desmamando…">
+        Registrar desmame
       </BotaoPrimario>
     </form>
   );
