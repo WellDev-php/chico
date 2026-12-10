@@ -32,6 +32,19 @@ Principais frentes de controle:
 
 ---
 
+## 📱 Telas
+
+<p align="center">
+  <img src="docs/telas/inicio.png" width="200" alt="Início: reforços de vacina pendentes, plantel por fase e ocupação das baias" />
+  <img src="docs/telas/baias.png" width="200" alt="Planta das baias de cada galpão, com corredor e nível de ocupação" />
+  <img src="docs/telas/lotes.png" width="200" alt="Lista de lotes identificados por brinco, com fase e quantidade de animais" />
+  <img src="docs/telas/login.png" width="200" alt="Tela de entrada" />
+</p>
+
+A identidade visual vem da própria granja: códigos de lote e baia aparecem como **brincos de orelha**, a tela de baias é a **planta do galpão** (duas fileiras e o corredor) e alertas sanitários usam o vermelho de celeiro.
+
+---
+
 ## 🏗️ Arquitetura da Solução
 
 O projeto é organizado como um **monorepo** com duas aplicações independentes:
