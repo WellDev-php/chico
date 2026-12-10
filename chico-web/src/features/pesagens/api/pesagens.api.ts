@@ -1,7 +1,8 @@
 import { api } from "@/shared/lib/apiClient";
-import type { NovaPesagemInput } from "@/types/api";
+import type { NovaPesagemInput, Pesagem } from "@/types/api";
 
 export const pesagensApi = {
-  registrar: (input: NovaPesagemInput) => api.post<unknown>("/pesagens", input),
-  historicoLote: (loteId: string) => api.get<unknown[]>(`/pesagens/lote/${loteId}/historico`)
+  listar: () => api.get<Pesagem[]>("/pesagens?status=ativa"),
+  registrar: (input: NovaPesagemInput) => api.post<Pesagem>("/pesagens", input),
+  historicoLote: (loteId: string) => api.get<unknown>(`/pesagens/lote/${loteId}/historico`)
 };

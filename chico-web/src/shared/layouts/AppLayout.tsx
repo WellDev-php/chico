@@ -42,7 +42,7 @@ export function AppLayout() {
       <header className="sticky top-0 z-20 flex items-center gap-2.5 bg-pasto-900 px-4 py-2.5 text-white">
         {pathname === "/app" && <Brinco codigo="CH" tamanho="p" className="-my-1" />}
         <h1 className="flex-1 font-condensed text-2xl font-bold tracking-wide">
-          {TITLES[pathname] ?? "CHICO"}
+          {TITLES[pathname] ?? (pathname.startsWith("/app/lotes/") ? "Lote" : "CHICO")}
         </h1>
         <button
           onClick={logout}
@@ -85,7 +85,8 @@ export function AppLayout() {
 
       {pathname === "/app/lotes" && <CreateLoteModal open={isCreateOpen} onClose={closeCreate} />}
       {pathname === "/app/baias" && <CreateBaiaModal open={isCreateOpen} onClose={closeCreate} />}
-      {pathname === "/app/manejo" && (
+      {/* Fora de lotes e baias, o botão central registra um manejo (ação mais comum do dia). */}
+      {pathname !== "/app/lotes" && pathname !== "/app/baias" && (
         <CreateManejoModal open={isCreateOpen} onClose={closeCreate} />
       )}
     </div>

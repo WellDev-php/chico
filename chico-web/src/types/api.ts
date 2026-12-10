@@ -18,12 +18,7 @@ export interface AuthResponse {
 }
 
 // ---- Baia ----
-export type StatusBaia =
-  | "disponivel"
-  | "ocupada"
-  | "em_limpeza"
-  | "em_manutencao"
-  | "interditada";
+export type StatusBaia = "disponivel" | "ocupada" | "em_limpeza" | "em_manutencao" | "interditada";
 
 export type FinalidadeBaia =
   | "maternidade"
@@ -64,13 +59,7 @@ export interface NovaBaiaInput {
 
 // ---- Lote ----
 export type FaseProdutiva =
-  | "creche"
-  | "crescimento"
-  | "terminacao"
-  | "reposicao"
-  | "gestacao"
-  | "maternidade"
-  | "reproducao";
+  "creche" | "crescimento" | "terminacao" | "reposicao" | "gestacao" | "maternidade" | "reproducao";
 
 export type StatusLote = "ativo" | "finalizado" | "cancelado";
 
@@ -82,6 +71,10 @@ export interface Lote {
   fase: FaseProdutiva;
   status: StatusLote;
   quantidadeAtual?: number;
+  quantidadeInicial?: number;
+  pesoMedioAtual?: number;
+  origem?: OrigemAnimal;
+  dataEntrada?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -124,10 +117,115 @@ export interface Vacinacao {
 }
 
 // ---- Pesagem ----
+export type FasePesagem =
+  | "entrada_creche"
+  | "saida_creche"
+  | "crescimento"
+  | "terminacao"
+  | "pre_abate"
+  | "matrizes"
+  | "reprodutores"
+  | "gestacao"
+  | "lactacao";
+
+export interface Pesagem {
+  _id: string;
+  data: string;
+  tipo: "lote" | "individual";
+  fase: FasePesagem;
+  lote: string | null;
+  animalIdentificacao: string | null;
+  quantidadeAnimaisPesados: number;
+  pesoTotal: number;
+  pesoMedio: number;
+  status: "ativa" | "cancelada" | "corrigida";
+}
+
+// Pesagem do lote: total da balança + quantos animais subiram nela.
 export interface NovaPesagemInput {
-  lote?: string;
-  animal?: string;
-  peso: number;
+  tipo: "lote";
+  fase: FasePesagem;
+  loteId: string;
+  quantidadeAnimaisPesados: number;
+  pesoTotal: number;
   data?: string;
   observacoes?: string;
+}
+
+// ---- Vacinação (registro) ----
+export type ViaAplicacao = "intramuscular" | "subcutanea" | "oral" | "intranasal" | "outra";
+
+export interface NovaVacinacaoInput {
+  alvo: "lote";
+  tipo: "preventiva";
+  loteId: string;
+  viaAplicacao: ViaAplicacao;
+  vacina: { nome: string };
+  reforco?: { necessario: boolean; intervaloDias?: number };
+}
+
+// ---- Ração e fornecimento ----
+export interface Racao {
+  _id: string;
+  codigo: string;
+  nome: string;
+  unidadeMedida: "kg" | "g" | "ton" | "saco";
+  ativa: boolean;
+}
+
+export interface Fornecimento {
+  _id: string;
+  data: string;
+  racao: Pick<Racao, "_id" | "nome" | "codigo"> | string;
+  quantidadeFornecida: number;
+  unidadeMedida: string;
+  destino: "lote" | "baia" | "animal";
+  lote: string | null;
+  status: "ativa" | "cancelada" | "corrigida";
+}
+
+export interface NovoFornecimentoInput {
+  destino: "lote";
+  loteId: string;
+  racaoId: string;
+  quantidadeFornecida: number;
+}
+
+// ---- Parto ----
+export interface Parto {
+  _id: string;
+  inicio: string;
+  matrizIdentificacao: string | null;
+  lote: string | null;
+  leitegada: { nascidosVivos: number; natimortos: number; totalNascidos: number };
+  status: "ativa" | "cancelada" | "corrigida";
+}
+
+export interface NovoPartoInput {
+  matrizIdentificacao: string;
+  loteId?: string;
+  inicio: string;
+  leitegada: { nascidosVivos: number; natimortos: number; mumificados: number };
+}
+
+// ---- Movimentação de lote ----
+export type TipoMovimentacao =
+  | "entrada_inicial"
+  | "entrada"
+  | "saida"
+  | "morte"
+  | "venda"
+  | "abate"
+  | "ajuste"
+  | "transferencia_entrada"
+  | "transferencia_saida";
+
+export interface Movimentacao {
+  _id: string;
+  tipo: TipoMovimentacao;
+  quantidade: number;
+  quantidadeResultante: number;
+  motivo: string;
+  data: string;
+  createdAt: string;
 }

@@ -1,111 +1,466 @@
 import { useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+import { Baby, Scale, Syringe, Wheat } from "lucide-react";
 import { useLotes } from "@/features/lotes/hooks/useLotes";
-import { useRegistrarPesagem } from "@/features/pesagens/hooks/useRegistrarPesagem";
 import { ApiError } from "@/shared/lib/apiClient";
+import { BotaoPrimario, Campo, MensagemErro, Sheet, campoCls } from "@/shared/components/Sheet";
+import type { FaseProdutiva, FasePesagem, Lote, ViaAplicacao } from "@/types/api";
+import {
+  useCadastrarRacao,
+  useRacoes,
+  useRegistrarFornecimento,
+  useRegistrarParto,
+  useRegistrarPesagem,
+  useRegistrarVacina,
+  type TipoManejo
+} from "../hooks/useManejo";
 
-const inputCls =
-  "w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-700";
+const TIPOS: { valor: TipoManejo; rotulo: string; icone: typeof Scale }[] = [
+  { valor: "pesagem", rotulo: "Pesagem", icone: Scale },
+  { valor: "vacina", rotulo: "Vacina", icone: Syringe },
+  { valor: "racao", rotulo: "Ração", icone: Wheat },
+  { valor: "parto", rotulo: "Parto", icone: Baby }
+];
 
-const INITIAL_FORM = { lote: "", peso: "" };
+const FASES_PESAGEM: { valor: FasePesagem; rotulo: string }[] = [
+  { valor: "entrada_creche", rotulo: "Entrada na creche" },
+  { valor: "saida_creche", rotulo: "Saída da creche" },
+  { valor: "crescimento", rotulo: "Crescimento" },
+  { valor: "terminacao", rotulo: "Terminação" },
+  { valor: "pre_abate", rotulo: "Pré-abate" },
+  { valor: "matrizes", rotulo: "Matrizes" },
+  { valor: "reprodutores", rotulo: "Reprodutores" },
+  { valor: "gestacao", rotulo: "Gestação" },
+  { valor: "lactacao", rotulo: "Lactação" }
+];
+
+// Sugere a fase da pesagem a partir da fase do lote.
+const FASE_PESAGEM_DO_LOTE: Record<FaseProdutiva, FasePesagem> = {
+  creche: "saida_creche",
+  crescimento: "crescimento",
+  terminacao: "terminacao",
+  maternidade: "lactacao",
+  gestacao: "gestacao",
+  reproducao: "matrizes",
+  reposicao: "matrizes"
+};
+
+const VIAS: { valor: ViaAplicacao; rotulo: string }[] = [
+  { valor: "intramuscular", rotulo: "Intramuscular" },
+  { valor: "subcutanea", rotulo: "Subcutânea" },
+  { valor: "oral", rotulo: "Oral" },
+  { valor: "intranasal", rotulo: "Intranasal" },
+  { valor: "outra", rotulo: "Outra" }
+];
+
+function mensagem(err: unknown) {
+  return err instanceof ApiError ? err.message : "Não foi possível registrar. Verifique a conexão.";
+}
 
 export function CreateManejoModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [form, setForm] = useState(INITIAL_FORM);
-  const [error, setError] = useState<string | null>(null);
+  const [tipo, setTipo] = useState<TipoManejo>("pesagem");
   const { data: lotes } = useLotes();
-  const registrarPesagem = useRegistrarPesagem();
-
   if (!open) return null;
 
-  function handleClose() {
-    setForm(INITIAL_FORM);
-    setError(null);
-    registrarPesagem.reset();
-    onClose();
+  const ativos = lotes?.filter((l) => l.status === "ativo") ?? [];
+
+  return (
+    <Sheet titulo="Registrar manejo" onClose={onClose}>
+      <div role="tablist" aria-label="Tipo de manejo" className="mb-5 grid grid-cols-4 gap-1.5">
+        {TIPOS.map(({ valor, rotulo, icone: Icone }) => (
+          <button
+            key={valor}
+            role="tab"
+            aria-selected={tipo === valor}
+            onClick={() => setTipo(valor)}
+            className={`flex flex-col items-center gap-1 rounded-lg border-2 py-2.5 text-sm font-semibold ${
+              tipo === valor
+                ? "border-pasto-700 bg-pasto-50 text-pasto-900"
+                : "border-stone-200 bg-white text-stone-500"
+            }`}
+          >
+            <Icone size={20} />
+            {rotulo}
+          </button>
+        ))}
+      </div>
+
+      {tipo === "pesagem" && <FormPesagem lotes={ativos} onDone={onClose} />}
+      {tipo === "vacina" && <FormVacina lotes={ativos} onDone={onClose} />}
+      {tipo === "racao" && <FormRacao lotes={ativos} onDone={onClose} />}
+      {tipo === "parto" && <FormParto lotes={ativos} onDone={onClose} />}
+    </Sheet>
+  );
+}
+
+function SelectLote({
+  lotes,
+  valor,
+  onChange
+}: {
+  lotes: Lote[];
+  valor: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <Campo rotulo="Lote">
+      <select
+        required
+        value={valor}
+        onChange={(e) => onChange(e.target.value)}
+        className={campoCls}
+      >
+        <option value="" disabled>
+          Selecione o lote
+        </option>
+        {lotes.map((l) => (
+          <option key={l._id} value={l._id}>
+            {l.codigo} — {l.nome}
+          </option>
+        ))}
+      </select>
+    </Campo>
+  );
+}
+
+function FormPesagem({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
+  const registrar = useRegistrarPesagem();
+  const [loteId, setLoteId] = useState("");
+  const [fase, setFase] = useState<FasePesagem | "">("");
+  const [animais, setAnimais] = useState("");
+  const [total, setTotal] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+
+  const media = Number(total) > 0 && Number(animais) > 0 ? Number(total) / Number(animais) : null;
+
+  function escolherLote(id: string) {
+    setLoteId(id);
+    const lote = lotes.find((l) => l._id === id);
+    if (lote) {
+      setFase(FASE_PESAGEM_DO_LOTE[lote.fase]);
+      if (!animais && lote.quantidadeAtual) setAnimais(String(lote.quantidadeAtual));
+    }
   }
 
-  async function handleSubmit(e: FormEvent) {
+  async function enviar(e: FormEvent) {
     e.preventDefault();
-    setError(null);
-
-    if (!form.lote || !form.peso) {
-      setError("Preencha todos os campos obrigatórios.");
-      return;
-    }
-
+    setErro(null);
+    if (!fase) return setErro("Escolha a fase da pesagem.");
     try {
-      await registrarPesagem.mutateAsync({ lote: form.lote, peso: Number(form.peso) });
-      handleClose();
+      await registrar.mutateAsync({
+        tipo: "lote",
+        fase,
+        loteId,
+        quantidadeAnimaisPesados: Number(animais),
+        pesoTotal: Number(total)
+      });
+      onDone();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Falha ao registrar o manejo. Tente novamente.");
+      setErro(mensagem(err));
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button
-        aria-label="Fechar"
-        onClick={handleClose}
-        className="absolute inset-0 bg-stone-900/50"
-      />
-
-      <div className="relative z-10 max-h-[85vh] w-full max-w-105 overflow-y-auto rounded-t-3xl bg-stone-50 p-6 pb-8">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-extrabold text-stone-900">Registrar pesagem</h2>
-          <button
-            aria-label="Fechar"
-            onClick={handleClose}
-            className="flex h-10 w-10 items-center justify-center rounded-full active:bg-stone-200"
-          >
-            <X size={20} className="text-stone-500" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-stone-700">Lote</span>
-            <select
-              required
-              value={form.lote}
-              onChange={(e) => setForm((f) => ({ ...f, lote: e.target.value }))}
-              className={inputCls}
-            >
-              <option value="" disabled>
-                Selecione
-              </option>
-              {lotes?.map((l) => (
-                <option key={l._id} value={l._id}>
-                  {l.codigo} — {l.nome}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-stone-700">Peso (kg)</span>
-            <input
-              required
-              type="number"
-              min={0}
-              step="0.1"
-              inputMode="decimal"
-              value={form.peso}
-              onChange={(e) => setForm((f) => ({ ...f, peso: e.target.value }))}
-              className={inputCls}
-            />
-          </label>
-
-          {error && <p className="text-sm font-medium text-red-600">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={registrarPesagem.isPending}
-            className="w-full rounded-xl bg-emerald-900 py-4 text-base font-bold text-white active:scale-98 disabled:opacity-60"
-          >
-            {registrarPesagem.isPending ? "Registrando…" : "Registrar manejo"}
-          </button>
-        </form>
+    <form onSubmit={enviar} className="space-y-4">
+      <SelectLote lotes={lotes} valor={loteId} onChange={escolherLote} />
+      <Campo rotulo="Fase da pesagem">
+        <select
+          required
+          value={fase}
+          onChange={(e) => setFase(e.target.value as FasePesagem)}
+          className={campoCls}
+        >
+          <option value="" disabled>
+            Selecione
+          </option>
+          {FASES_PESAGEM.map((f) => (
+            <option key={f.valor} value={f.valor}>
+              {f.rotulo}
+            </option>
+          ))}
+        </select>
+      </Campo>
+      <div className="grid grid-cols-2 gap-3">
+        <Campo rotulo="Animais pesados">
+          <input
+            required
+            type="number"
+            min={1}
+            step={1}
+            inputMode="numeric"
+            value={animais}
+            onChange={(e) => setAnimais(e.target.value)}
+            className={campoCls}
+          />
+        </Campo>
+        <Campo rotulo="Peso total (kg)">
+          <input
+            required
+            type="number"
+            min={0.1}
+            step="0.1"
+            inputMode="decimal"
+            value={total}
+            onChange={(e) => setTotal(e.target.value)}
+            className={campoCls}
+          />
+        </Campo>
       </div>
-    </div>
+      <p className="text-stone-600" aria-live="polite">
+        Peso médio:{" "}
+        <strong className="font-condensed text-xl text-stone-900">
+          {media ? `${media.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} kg` : "—"}
+        </strong>
+      </p>
+      <MensagemErro texto={erro} />
+      <BotaoPrimario carregando={registrar.isPending} textoCarregando="Registrando…">
+        Registrar pesagem
+      </BotaoPrimario>
+    </form>
+  );
+}
+
+function FormVacina({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
+  const registrar = useRegistrarVacina();
+  const [loteId, setLoteId] = useState("");
+  const [nome, setNome] = useState("");
+  const [via, setVia] = useState<ViaAplicacao>("intramuscular");
+  const [reforcoDias, setReforcoDias] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    const dias = Number(reforcoDias);
+    try {
+      await registrar.mutateAsync({
+        alvo: "lote",
+        tipo: "preventiva",
+        loteId,
+        viaAplicacao: via,
+        vacina: { nome: nome.trim() },
+        reforco: dias > 0 ? { necessario: true, intervaloDias: dias } : undefined
+      });
+      onDone();
+    } catch (err) {
+      setErro(mensagem(err));
+    }
+  }
+
+  return (
+    <form onSubmit={enviar} className="space-y-4">
+      <SelectLote lotes={lotes} valor={loteId} onChange={setLoteId} />
+      <Campo rotulo="Vacina">
+        <input
+          required
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          placeholder="Ex.: Circovírus (PCV2)"
+          className={campoCls}
+        />
+      </Campo>
+      <Campo rotulo="Via de aplicação">
+        <select
+          value={via}
+          onChange={(e) => setVia(e.target.value as ViaAplicacao)}
+          className={campoCls}
+        >
+          {VIAS.map((v) => (
+            <option key={v.valor} value={v.valor}>
+              {v.rotulo}
+            </option>
+          ))}
+        </select>
+      </Campo>
+      <Campo
+        rotulo="Reforço em quantos dias?"
+        dica="Deixe em branco se esta vacina não tem reforço."
+      >
+        <input
+          type="number"
+          min={1}
+          step={1}
+          inputMode="numeric"
+          value={reforcoDias}
+          onChange={(e) => setReforcoDias(e.target.value)}
+          className={campoCls}
+        />
+      </Campo>
+      <MensagemErro texto={erro} />
+      <BotaoPrimario carregando={registrar.isPending} textoCarregando="Registrando…">
+        Registrar vacina
+      </BotaoPrimario>
+    </form>
+  );
+}
+
+function FormRacao({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
+  const { data: racoes } = useRacoes();
+  const registrar = useRegistrarFornecimento();
+  const cadastrar = useCadastrarRacao();
+  const [loteId, setLoteId] = useState("");
+  const [racaoId, setRacaoId] = useState("");
+  const [novaRacao, setNovaRacao] = useState("");
+  const [quantidade, setQuantidade] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+
+  const ativas = racoes?.filter((r) => r.ativa) ?? [];
+  const semRacoes = racoes !== undefined && ativas.length === 0;
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    try {
+      let id = racaoId;
+      if (semRacoes) {
+        const criada = (await cadastrar.mutateAsync({ nome: novaRacao.trim() })) as { _id: string };
+        id = criada._id;
+      }
+      await registrar.mutateAsync({
+        destino: "lote",
+        loteId,
+        racaoId: id,
+        quantidadeFornecida: Number(quantidade)
+      });
+      onDone();
+    } catch (err) {
+      setErro(mensagem(err));
+    }
+  }
+
+  return (
+    <form onSubmit={enviar} className="space-y-4">
+      <SelectLote lotes={lotes} valor={loteId} onChange={setLoteId} />
+      {semRacoes ? (
+        <Campo
+          rotulo="Ração"
+          dica="Nenhuma ração cadastrada ainda. Ela será cadastrada junto com este registro."
+        >
+          <input
+            required
+            value={novaRacao}
+            onChange={(e) => setNovaRacao(e.target.value)}
+            placeholder="Ex.: Crescimento 1"
+            className={campoCls}
+          />
+        </Campo>
+      ) : (
+        <Campo rotulo="Ração">
+          <select
+            required
+            value={racaoId}
+            onChange={(e) => setRacaoId(e.target.value)}
+            className={campoCls}
+          >
+            <option value="" disabled>
+              Selecione a ração
+            </option>
+            {ativas.map((r) => (
+              <option key={r._id} value={r._id}>
+                {r.codigo} — {r.nome}
+              </option>
+            ))}
+          </select>
+        </Campo>
+      )}
+      <Campo rotulo="Quantidade fornecida (kg)">
+        <input
+          required
+          type="number"
+          min={0.1}
+          step="0.1"
+          inputMode="decimal"
+          value={quantidade}
+          onChange={(e) => setQuantidade(e.target.value)}
+          className={campoCls}
+        />
+      </Campo>
+      <MensagemErro texto={erro} />
+      <BotaoPrimario
+        carregando={registrar.isPending || cadastrar.isPending}
+        textoCarregando="Registrando…"
+      >
+        Registrar ração
+      </BotaoPrimario>
+    </form>
+  );
+}
+
+function FormParto({ lotes, onDone }: { lotes: Lote[]; onDone: () => void }) {
+  const registrar = useRegistrarParto();
+  const [matriz, setMatriz] = useState("");
+  const [loteId, setLoteId] = useState("");
+  const [vivos, setVivos] = useState("");
+  const [natimortos, setNatimortos] = useState("0");
+  const [mumificados, setMumificados] = useState("0");
+  const [erro, setErro] = useState<string | null>(null);
+
+  const maternidade = lotes.filter((l) => l.fase === "maternidade");
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    setErro(null);
+    try {
+      await registrar.mutateAsync({
+        matrizIdentificacao: matriz.trim(),
+        loteId: loteId || undefined,
+        inicio: new Date().toISOString(),
+        leitegada: {
+          nascidosVivos: Number(vivos),
+          natimortos: Number(natimortos),
+          mumificados: Number(mumificados)
+        }
+      });
+      onDone();
+    } catch (err) {
+      setErro(mensagem(err));
+    }
+  }
+
+  const numero = (valor: string, set: (v: string) => void, obrigatorio = false) => (
+    <input
+      required={obrigatorio}
+      type="number"
+      min={0}
+      step={1}
+      inputMode="numeric"
+      value={valor}
+      onChange={(e) => set(e.target.value)}
+      className={campoCls}
+    />
+  );
+
+  return (
+    <form onSubmit={enviar} className="space-y-4">
+      <Campo rotulo="Brinco da matriz">
+        <input
+          required
+          value={matriz}
+          onChange={(e) => setMatriz(e.target.value)}
+          placeholder="Ex.: M-102"
+          className={campoCls}
+        />
+      </Campo>
+      {maternidade.length > 0 && (
+        <Campo rotulo="Lote da maternidade (opcional)">
+          <select value={loteId} onChange={(e) => setLoteId(e.target.value)} className={campoCls}>
+            <option value="">Nenhum</option>
+            {maternidade.map((l) => (
+              <option key={l._id} value={l._id}>
+                {l.codigo} — {l.nome}
+              </option>
+            ))}
+          </select>
+        </Campo>
+      )}
+      <div className="grid grid-cols-3 gap-3">
+        <Campo rotulo="Vivos">{numero(vivos, setVivos, true)}</Campo>
+        <Campo rotulo="Natimortos">{numero(natimortos, setNatimortos)}</Campo>
+        <Campo rotulo="Mumificados">{numero(mumificados, setMumificados)}</Campo>
+      </div>
+      <MensagemErro texto={erro} />
+      <BotaoPrimario carregando={registrar.isPending} textoCarregando="Registrando…">
+        Registrar parto
+      </BotaoPrimario>
+    </form>
   );
 }
