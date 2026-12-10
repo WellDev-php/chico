@@ -1,5 +1,9 @@
 # 🐷 CHICO — Sistema de Gestão Agrícola e Suinocultura
 
+[![CI](https://github.com/WellDev-php/chico/actions/workflows/ci.yml/badge.svg)](https://github.com/WellDev-php/chico/actions/workflows/ci.yml)
+
+**🔗 Demo:** [chico-seven-bice.vercel.app](https://chico-seven-bice.vercel.app)
+
 <p>
   <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express" />
@@ -43,6 +47,17 @@ Chico/
 | `chico-api`   | API REST stateless, autenticação JWT, regras de negócio, persistência em MongoDB |
 | `chico-web`   | SPA React consumindo a API via `apiClient`, com PWA e build nativo Android        |
 
+### Camadas da API
+
+```
+routes → controllers → services → repositories → models (Mongoose)
+```
+
+- **Routes** declaram autenticação e papéis (`authMiddleware` + `requireRole`).
+- **Services** concentram as regras de negócio e lançam `AppError` com o status HTTP correto.
+- **Repositories** são a única camada que fala com o banco, e todo método é escopado por `farmId`.
+- `app.js` monta o Express (testável sem banco); `index.js` só conecta ao MongoDB e sobe o servidor.
+
 ### Abordagem Híbrida / Cross-Platform
 
 O `chico-web` foi desenhado para rodar em **três frentes a partir de uma única base de código**:
@@ -70,7 +85,9 @@ Essa estratégia elimina a duplicação de lógica entre plataformas: uma única
 
 ### 📦 Controle de Lotes e Movimentações
 - Criação, atualização, finalização e cancelamento de lotes (soft delete — sem exclusão física).
-- Histórico de movimentações e rastreamento de linhagem (lotes de origem/descendentes).
+- **Livro-razão de efetivo**: toda mudança de quantidade (morte, venda, abate, entrada, ajuste, transferência) é um lançamento com delta e saldo resultante, aplicado de forma atômica e sem permitir efetivo negativo.
+- Transferência entre lotes da mesma granja com estorno automático se o destino falhar.
+- Rastreamento de linhagem (lotes de origem/descendentes).
 
 ### 🩺 Registro de Manejo (Pesagens, Vacinas e Ração)
 - **Pesagens**: registro individual/por lote, histórico por animal e por lote.
@@ -165,6 +182,26 @@ npm run dev
 ```
 
 O app sobe por padrão em `http://localhost:5173`.
+
+---
+
+## ✅ Testes e CI
+
+A API tem testes automatizados com o test runner nativo do Node (`node:test`) e `supertest`. Os repositórios são substituídos por versões em memória, então os testes rodam **sem MongoDB**:
+
+```bash
+cd chico-api
+npm test
+```
+
+O que está coberto:
+
+- **App**: healthcheck (`GET /health`), 404 em JSON, JSON malformado e rotas protegidas sem token.
+- **Autenticação**: token ausente ou inválido, usuário inativo, token anterior à troca de senha, isolamento por `farmId` e erro interno sem vazar detalhes.
+- **RBAC**: `requireRole` com 401 e 403.
+- **Regras de lote**: validações de criação, código sequencial por fase, código duplicado, lote de origem de outra granja, movimentações (efetivo negativo, lote finalizado, outra granja) e transferência com estorno.
+
+O GitHub Actions roda os testes da API e o typecheck + build do frontend a cada push e pull request.
 
 ---
 
