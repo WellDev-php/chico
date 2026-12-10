@@ -1,10 +1,91 @@
 @import "tailwindcss";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
 
+/*
+  Identidade visual do CHICO: o vocabulário da granja.
+  - pasto: verde de pastagem (ações e marca)
+  - stone: cinza-aço de galpão, levemente esverdeado (superfícies e texto)
+  - brinco: amarelo do brinco de orelha (códigos de lote e baia)
+  - celeiro: vermelho de celeiro (alertas sanitários e atrasos)
+  Os tons emerald/stone do Tailwind são remapeados para que telas antigas
+  e modais herdem a mesma paleta sem reescrever cada classe.
+*/
 @theme {
-  --font-sans: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-sans: "Barlow", system-ui, -apple-system, sans-serif;
+  --font-condensed: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+
+  --color-pasto-50: #eef4ef;
+  --color-pasto-100: #d8e6db;
+  --color-pasto-200: #b4cdba;
+  --color-pasto-300: #88ae92;
+  --color-pasto-400: #5e8c6a;
+  --color-pasto-500: #44734f;
+  --color-pasto-600: #3a6b46;
+  --color-pasto-700: #2d5e3a;
+  --color-pasto-800: #244b2f;
+  --color-pasto-900: #1d3d27;
+  --color-pasto-950: #12271a;
+
+  --color-emerald-50: var(--color-pasto-50);
+  --color-emerald-100: var(--color-pasto-100);
+  --color-emerald-200: var(--color-pasto-200);
+  --color-emerald-300: var(--color-pasto-300);
+  --color-emerald-400: var(--color-pasto-400);
+  --color-emerald-500: var(--color-pasto-500);
+  --color-emerald-600: var(--color-pasto-600);
+  --color-emerald-700: var(--color-pasto-700);
+  --color-emerald-800: var(--color-pasto-800);
+  --color-emerald-900: var(--color-pasto-900);
+  --color-emerald-950: var(--color-pasto-950);
+
+  --color-stone-50: #f1f3f0;
+  --color-stone-100: #e4e8e3;
+  --color-stone-200: #d3d9d3;
+  --color-stone-300: #b7bfb9;
+  --color-stone-400: #8e9891;
+  --color-stone-500: #6b756e;
+  --color-stone-600: #535c56;
+  --color-stone-700: #3e4641;
+  --color-stone-800: #2a312c;
+  --color-stone-900: #1c2620;
+  --color-stone-950: #111813;
+
+  --color-brinco: #f3c623;
+  --color-brinco-escuro: #c99a0a;
+  --color-celeiro: #a63a2b;
+  --color-celeiro-claro: #f6e3df;
 }
 
-html, body, #root {
+html,
+body,
+#root {
   min-height: 100%;
   background-color: var(--color-stone-50);
+  color: var(--color-stone-900);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brinco);
+  outline-offset: 2px;
+}
+
+/* Baia fora de uso: hachura diagonal, como a faixa de interdição no piso. */
+.piso-interditado {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-stone-200) 0 6px,
+    var(--color-stone-100) 6px 12px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
