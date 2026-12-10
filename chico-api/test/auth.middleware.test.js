@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 
 import { authMiddleware } from "../src/middlewares/auth.middleware.js";
 import userRepository from "../src/repositories/user.repository.js";
+import User from "../src/models/User.js";
 import { stub, fakeRes } from "./helpers.js";
 
 const SECRET = "segredo-de-teste";
@@ -52,7 +53,7 @@ test("token com assinatura inválida responde 401", async () => {
 });
 
 test("token válido injeta req.user e req.farmId (isolamento por granja)", async () => {
-  restaurar = stub(userRepository, { findById: async () => usuario() });
+  restaurar = stub(userRepository, { findByIdForAuth: async () => usuario() });
   const req = requisicao(jwt.sign({ id: "u1" }, SECRET));
   const { res, chamouNext } = await executar(req);
   assert.equal(chamouNext, true);
@@ -63,7 +64,7 @@ test("token válido injeta req.user e req.farmId (isolamento por granja)", async
 
 test("usuário inativo é bloqueado", async () => {
   restaurar = stub(userRepository, {
-    findById: async () => usuario({ isActive: false }),
+    findByIdForAuth: async () => usuario({ isActive: false }),
   });
   const { res, chamouNext } = await executar(
     requisicao(jwt.sign({ id: "u1" }, SECRET)),
@@ -74,7 +75,7 @@ test("usuário inativo é bloqueado", async () => {
 
 test("token emitido antes da troca de senha é recusado", async () => {
   restaurar = stub(userRepository, {
-    findById: async () => usuario({ passwordChangedAfter: () => true }),
+    findByIdForAuth: async () => usuario({ passwordChangedAfter: () => true }),
   });
   const { res } = await executar(requisicao(jwt.sign({ id: "u1" }, SECRET)));
   assert.equal(res.statusCode, 401);
@@ -83,7 +84,7 @@ test("token emitido antes da troca de senha é recusado", async () => {
 
 test("falha inesperada vira 500 sem vazar detalhes", async () => {
   restaurar = stub(userRepository, {
-    findById: async () => {
+    findByIdForAuth: async () => {
       throw new Error("connection refused 10.0.0.5:27017");
     },
   });
@@ -96,4 +97,13 @@ test("falha inesperada vira 500 sem vazar detalhes", async () => {
   } finally {
     console.error = erroOriginal;
   }
+});
+
+test("o repositório de autenticação carrega passwordChangedAt", async () => {
+  // Sem este select, a invalidação de tokens após troca de senha nunca dispara.
+  let selecionado = null;
+  const consulta = { select: (campos) => ((selecionado = campos), Promise.resolve(null)) };
+  restaurar = stub(User, { findById: () => consulta });
+  await userRepository.findByIdForAuth("u1");
+  assert.equal(selecionado, "+passwordChangedAt");
 });

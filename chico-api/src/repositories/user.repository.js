@@ -16,6 +16,12 @@ class UserRepository {
     return User.findById(id);
   }
 
+  // Para o authMiddleware: passwordChangedAt é select:false e, sem ele,
+  // passwordChangedAfter() sempre retornaria false (tokens antigos seguiriam válidos).
+  async findByIdForAuth(id) {
+    return User.findById(id).select("+passwordChangedAt");
+  }
+
   // Busca por reset token (já hasheado) e que ainda não expirou
   async findByResetToken(hashedToken) {
     return User.findOne({

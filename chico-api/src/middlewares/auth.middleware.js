@@ -16,7 +16,7 @@ export const authMiddleware = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const user = await userRepository.findById(decoded.id);
+    const user = await userRepository.findByIdForAuth(decoded.id);
     if (!user || !user.isActive) {
       throw new AppError("Usuário não encontrado ou inativo", 401);
     }
