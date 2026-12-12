@@ -1,0 +1,23 @@
+{
+  "name": "chico-infra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Infraestrutura da API do CHICO na AWS (Lambda + API Gateway HTTP API) em AWS CDK",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "synth": "cdk synth",
+    "deploy": "cdk deploy ChicoApi --require-approval never",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "aws-cdk": "^2.1150.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

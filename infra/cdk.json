@@ -1,0 +1,9 @@
+{
+  "app": "npx tsx bin/chico.ts",
+  "watch": { "include": ["bin/**", "lib/**", "../chico-api/src/**"] },
+  "context": {
+    "ssmPrefix": "/chico/prod",
+    "repositorio": "welligton-cabral/chico",
+    "@aws-cdk/core:newStyleStackSynthesis": true
+  }
+}
