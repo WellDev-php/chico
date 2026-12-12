@@ -1,0 +1,62 @@
+name: Deploy AWS
+
+# Publica a API na AWS (Lambda + API Gateway) a cada push na main que mexa
+# na API ou na infraestrutura. Fica desligado até a variável de repositório
+# AWS_DEPLOY_ENABLED ser "true" (passo a passo em infra/README.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "chico-api/**"
+      - "infra/**"
+      - ".github/workflows/deploy-aws.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # token OIDC para assumir o papel na AWS, sem chave guardada
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: cdk deploy
+    if: vars.AWS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: producao
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Testes da API
+        working-directory: chico-api
+        run: |
+          npm ci
+          npm test
+
+      - name: Dependências da infraestrutura
+        working-directory: infra
+        run: npm ci
+
+      - name: Credenciais AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'sa-east-1' }}
+
+      - name: cdk deploy
+        working-directory: infra
+        run: npx cdk deploy ChicoApi --require-approval never --outputs-file outputs.json
+
+      - name: Confere a API publicada
+        working-directory: infra
+        run: |
+          URL=$(node -p "require('./outputs.json').ChicoApi.ApiUrl")
+          echo "API: $URL"
+          echo "### API publicada: $URL" >> "$GITHUB_STEP_SUMMARY"
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 "${URL%/}/health"

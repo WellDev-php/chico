@@ -52,13 +52,19 @@ O projeto é organizado como um **monorepo** com duas aplicações independentes
 ```
 Chico/
 ├── chico-api/     → API REST (Node.js + Express + MongoDB/Mongoose)
-└── chico-web/     → Frontend (React + TypeScript + Vite)
+├── chico-web/     → Frontend (React + TypeScript + Vite)
+└── infra/         → Infraestrutura na AWS em CDK (Lambda + API Gateway)
 ```
 
 | Pacote        | Responsabilidade                                                                 |
 |---------------|-----------------------------------------------------------------------------------|
 | `chico-api`   | API REST stateless, autenticação JWT, regras de negócio, persistência em MongoDB |
 | `chico-web`   | SPA React consumindo a API via `apiClient`, com PWA e build nativo Android        |
+| `infra`       | AWS CDK em TypeScript: Lambda Node 22 (ARM), HTTP API com limite de requisições, segredos no SSM e deploy por OIDC |
+
+### Hospedagem
+
+A API roda na AWS em **Lambda + API Gateway (HTTP API)**, com a infraestrutura descrita em **AWS CDK** e publicada pelo GitHub Actions via OIDC, sem chave de acesso guardada. O mesmo `app.js` serve localmente (`src/index.js`) e no Lambda (`src/lambda.js`). Decisões, custos (US$ 0 no uso da demo) e passo a passo em [`infra/README.md`](infra/README.md).
 
 ### Camadas da API
 
@@ -228,8 +234,10 @@ O que está coberto:
 - **Baias**: capacidade no alojamento, política pós-saída, limpeza/manutenção/interdição e edição com ocupação.
 - **Manejo**: pesagem e GMD, vacinação com agendamento e reforço único, ração com consumo efetivo e custo, parto com leitegada e intervalo entre partos.
 - **Cadastro e login**: granja + dono, rollback se o usuário falhar, mensagens que não revelam se o e-mail existe.
+- **Lambda**: leitura paginada dos segredos no SSM sem sobrescrever o ambiente local e resposta a um evento real do API Gateway.
+- **Infraestrutura** (`infra/`): runtime e arquitetura da função, permissão restrita ao prefixo do SSM, limite de requisições no Gateway e papel de deploy preso à branch `main`.
 
-O GitHub Actions roda os testes da API e o typecheck + build do frontend a cada push e pull request.
+O GitHub Actions roda os testes da API, o typecheck + build do frontend e os testes + `cdk synth` da infraestrutura a cada push e pull request. O workflow **Deploy AWS** publica a API a cada push na `main`.
 
 Há também um teste **ponta a ponta com MongoDB de verdade** (`test/integracao.test.js`): cadastro e login, baia e lote, alojamento com limite de capacidade, livro-razão de movimentações, pesagem atualizando o peso do lote, reforço de vacina, ração e o isolamento entre duas granjas. Ele roda no workflow **Integração (MongoDB)** e, localmente, com:
 
