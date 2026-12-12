@@ -1,6 +1,6 @@
 # 🐷 CHICO — Sistema de Gestão Agrícola e Suinocultura
 
-[![CI](https://github.com/WellDev-php/chico/actions/workflows/ci.yml/badge.svg)](https://github.com/WellDev-php/chico/actions/workflows/ci.yml)
+[![CI](https://github.com/welligton-cabral/chico/actions/workflows/ci.yml/badge.svg)](https://github.com/welligton-cabral/chico/actions/workflows/ci.yml)
 
 **🔗 Demo:** [chico-seven-bice.vercel.app](https://chico-seven-bice.vercel.app) — clique em **Testar demonstração** para entrar numa granja de exemplo sem cadastro (a primeira entrada pode levar até 1 minuto enquanto o servidor acorda).
 

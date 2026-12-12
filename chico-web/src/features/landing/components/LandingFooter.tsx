@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Github } from "lucide-react";
 
-const GITHUB_URL = "https://github.com/WellDev-php/chico";
+const GITHUB_URL = "https://github.com/welligton-cabral/chico";
 
 export function LandingFooter() {
   const year = new Date().getFullYear();

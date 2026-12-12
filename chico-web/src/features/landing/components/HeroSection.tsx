@@ -2,7 +2,7 @@ import { Github } from "lucide-react";
 import { Brinco } from "@/shared/components/Brinco";
 import { BotaoVisitante } from "@/shared/components/BotaoVisitante";
 
-const GITHUB_URL = "https://github.com/WellDev-php/chico";
+const GITHUB_URL = "https://github.com/welligton-cabral/chico";
 
 // Amostra estática da planta do galpão, igual à tela de baias do app.
 const AMOSTRA = [

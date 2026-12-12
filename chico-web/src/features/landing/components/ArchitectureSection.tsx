@@ -1,4 +1,4 @@
-const GITHUB_URL = "https://github.com/WellDev-php/chico";
+const GITHUB_URL = "https://github.com/welligton-cabral/chico";
 
 const STACK = [
   {
